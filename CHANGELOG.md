@@ -35,7 +35,7 @@ The entries below come from the checked-out history. Edit release notes above th
 
 ### Tags
 
-This history has no Git tags yet.
+- v0.1.0 (`b922ad1`)
 
 ### Commits
 
