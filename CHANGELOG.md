@@ -35,10 +35,11 @@ The entries below come from the checked-out history. Edit release notes above th
 
 ### Tags
 
-This history has no Git tags yet.
+- v0.1.0 (`b922ad1`)
 
 ### Commits
 
+- 2026-11-30 — Package Lean to LaTeX 0.1.0 for Windows, Linux, and macOS (`b922ad1`)
 - 2026-11-30 — Revise security policy and reporting guidelines (`ec48822`)
 - 2026-11-30 — optimize engine and add controlled english support (`8eebc26`)
 - 2026-11-25 — add additional coverage pending verification (`2ddd990`)
