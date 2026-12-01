@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Kept the checked result of proof applications inside local functions when Lean has to unfold a defined predicate. All 111 ordered-composition proofs now render.
+- Simplified verified equality transports in the partition and Dyck-word papers. Added conventional notation for shadows and fixed duplicate subscripts on reused binder names.
+
+- Replaced fifteen full-file Mathlib LaTeX snapshots with their SHA-256 digests. The verifier still checks exact regeneration, and the PDFs remain available.
+
+- Added reusable chapter layouts, checked proof dependency graphs, and explicit switches to enable or disable pruning from named or declared main results.
+- Added an optional controlled-English proof dictionary and a reviewable abstract draft workflow for OpenAI, OpenRouter and Claude.
+- Reduced peak memory in the C++ renderer with compact expression nodes and streamed JSON input. Added a large-file launcher that starts Lean after Lake exits.
+- Completed all 21 proofs in the original directed-graph file. The last result distinguishes the complete and edgeless digraphs by their adjacency at a checked vertex.
+
 - Made a mathematical article the default output. Anonymous examples use numbered statements, and matching and recurrence headings identify which argument changes. Source-documented names such as the degree-sum formula now accompany their prerequisite citations.
 - Added narration for checked record equalities and recursive hypotheses used in the complete Mathlib files on refined Bell numbers and Dyck words. The Bell recurrence identifies the last binomial factor in the finite product.
 - Compact papers can prove a repeated private argument as a numbered auxiliary lemma and link to it at each use. Conditional definitions wrap by branch, and an equivalence shows its forward and inverse maps separately.
@@ -29,6 +39,7 @@ This history has no Git tags yet.
 
 ### Commits
 
+- 2026-11-25 — add additional coverage pending verification (`2ddd990`)
 - 2026-11-24 — compiler optmizations (`52134d3`)
 - 2026-11-24 — fix compiler formatting (`4a62569`)
 - 2026-11-24 — fix compiler formatting (`ba58526`)

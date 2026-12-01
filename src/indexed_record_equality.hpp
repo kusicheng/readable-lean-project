@@ -13,7 +13,7 @@ class IndexedEvidence {
     using Reduce = std::optional<Node> (*)(const Node&);
     using Specialize = std::optional<Node> (*)(const Node&,const Node&);
 
-    const Node& spec_;
+    const Node* spec_;
     const Signatures& signatures_;
     Equal equal_;
     Reduce beta_;
@@ -30,11 +30,11 @@ class IndexedEvidence {
         for (auto& child : result.children)
             if (child.array) child=normalize(child);
         if (auto reduced=beta_(result)) return normalize(*reduced);
-        if (!result.is("a")) return result;
+        if (!spec_ || !result.is("a")) return result;
         if (result.children.size()==parameters_+3) {
             const auto& object=argument(result,0);
             if (isConstructor(object)) {
-                const auto& fields=spec_.at(2).children;
+                const auto& fields=spec_->at(2).children;
                 for (std::size_t i=0;i<fields.size();++i) {
                     if (head(result)!=family_+"."+fields[i].atom) continue;
                     for (std::size_t j=0;j<parameters_;++j)
@@ -66,7 +66,7 @@ class IndexedEvidence {
     }
 
     bool isConstructor(const Node& n) const {
-        return n.is("a") && head(n)==spec_.at(0).atom &&
+        return spec_ && n.is("a") && head(n)==spec_->at(0).atom &&
                n.children.size()==parameters_+proofFields_.size()+2;
     }
 
@@ -95,8 +95,8 @@ class IndexedEvidence {
             scope[value.at(1).atom]=&value.at(3);
             return witnesses(value.at(4),std::move(scope));
         }
-        if (value.is("a") && head(value)==spec_.at(0).atom)
-            return isConstructor(value) && bool(applicationType(value,spec_.at(1),scope));
+        if (spec_ && value.is("a") && head(value)==spec_->at(0).atom)
+            return isConstructor(value) && bool(applicationType(value,spec_->at(1),scope));
         for (const auto& child : value.children)
             if (child.array && !witnesses(child,scope)) return false;
         return true;
@@ -152,9 +152,12 @@ class IndexedEvidence {
         return actual && same(*actual,type);
     }
 
+    IndexedEvidence(const Node* spec,const Signatures& signatures,Equal equal,Reduce beta,Specialize specialize)
+        : spec_(spec),signatures_(signatures),equal_(equal),beta_(beta),specialize_(specialize) {}
+
 public:
     IndexedEvidence(const Node& spec,const Signatures& signatures,Equal equal,Reduce beta,Specialize specialize)
-        : spec_(spec),signatures_(signatures),equal_(equal),beta_(beta),specialize_(specialize) {
+        : IndexedEvidence(&spec,signatures,equal,beta,specialize) {
         const Node* result=&spec.at(1);
         std::vector<bool> binders;
         while (result->is("q")) {
@@ -167,6 +170,14 @@ public:
             parameters_=binders.size()-fields;
             proofFields_.assign(binders.begin()+parameters_,binders.end());
         }
+    }
+
+    // Check an equality transport using only the supplied local evidence.
+    // A general application has no constructor fields to normalize.
+    static bool verifyLocalTransport(const Node& expr,const Node& expected,const Locals& scope,
+                                     const Signatures& signatures,Equal equal,Reduce beta,Specialize specialize) {
+        IndexedEvidence evidence(nullptr,signatures,equal,beta,specialize);
+        return evidence.proof(expr,expected,scope);
     }
 
     // Return the position of the proof field that equates a function of the

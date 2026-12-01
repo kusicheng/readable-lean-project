@@ -1,4 +1,5 @@
 #include "narration.hpp"
+#include "controlled_english.hpp"
 #include "paper_links.hpp"
 #include "general_proof.hpp"
 #include "tactic_proof.hpp"
@@ -1177,7 +1178,7 @@ private:
 } // namespace
 
 Result writeDocument(const Node& input, std::ostream& output, std::ostream& diagnostics,
-                     std::size_t threshold, const Chapter* chapter) {
+                     std::size_t threshold, const Chapter* chapter, bool controlledEnglish) {
     const auto& records = input.at(0);
     const auto& library = input.at(1);
     if (!records.array || records.children.empty() || !library.array)
@@ -1294,7 +1295,13 @@ Result writeDocument(const Node& input, std::ostream& output, std::ostream& diag
                 complete = true;
             }
         }
-        body << rendered.str();
+        const auto resultText = rendered.str();
+        const auto proofStart = resultText.find("\\begin{proof}\n");
+        if (controlledEnglish && proofStart != std::string::npos) {
+            const auto proseStart = proofStart + std::string_view("\\begin{proof}\n").size();
+            body << std::string_view(resultText).substr(0, proseStart)
+                 << controlledProofEnglish(std::string_view(resultText).substr(proseStart));
+        } else body << resultText;
         diagnostics << messages.str();
         if (complete) {
             if (signature.supported()) earlier.push_back({name, signature, result.theorems, role, &record.at(1)});

@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from verify import ROOT, PENDING, build, check, run
@@ -17,6 +18,8 @@ from verify_record_ext import verify_record_ext
 from verify_nat_below import verify_nat_below
 from verify_ring_equality import verify_ring_equality, verify_gosper_certificate
 from verify_equality_decisions import verify_equality_decisions
+from verify_equality_transport import verify_fixture as verify_equality_transport_fixture
+from verify_equality_transport import verify_partitions as verify_partition_congruence
 from verify_indexed_records import verify_indexed_record_controls, verify_indexed_record_fixture
 from verify_auxiliary_lemmas import verify_auxiliary_lemmas
 
@@ -375,6 +378,10 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
     verify_private_witness(project, workspace, env, lake, compiler)
     verify_equality_decisions(project, workspace, env, lake, compiler)
     verify_indexed_record_fixture(project, workspace, env, lake, compiler)
+    transport = workspace / "equality-transport.json"
+    run(project, env, lake, "env", "lean", "--run", ROOT / "Adapter.lean", transport,
+        ROOT / "tests/fixtures/EqualityTransport.lean")
+    verify_equality_transport_fixture(compiler, transport, workspace)
     verify_natural_subtraction(project, workspace, env, lake, compiler)
     verify_grading_submissions(project, workspace, env, lake, compiler)
     families = workspace / "finite-families.json"
@@ -424,6 +431,7 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
     text = pointwise.read_text(encoding="utf-8")
     check("the two sets have the same elements" in text and "the functions agree at every argument" in text,
           "Expected extensionality on the actual checked set and function obligations")
+    archived_latex = json.loads((ROOT / "papers/mathlib-latex.sha256.json").read_bytes())
     for module, stem, title, count in [
         ("Combinatorics/Pigeonhole", "mathlib-pigeonhole", "Pigeonhole principles", 29),
         ("Combinatorics/Enumerative/DoubleCounting", "mathlib-double-counting", "Double counting in finite relations", 22),
@@ -447,19 +455,25 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
         if not source.is_file():
             continue
         with data.open("wb") as export:
-            subprocess.run([lake, "env", "lean", "--run", ROOT / "Adapter.lean", "-", source],
+            subprocess.run([sys.executable, "-B", ROOT / "scripts/export_checked.py", "--lake", lake, "-", source],
                            cwd=project, env=env, check=True, stdout=export)
         records = json.loads(data.read_bytes())[0]
         output = workspace / f"{stem}.tex"
         run(workspace, env, compiler, data, output, "--paper", title)
-        check(len(records) == count and output.read_bytes() == (ROOT / "papers" / output.name).read_bytes(),
-              f"{stem} differs from the direct compilation of the entire Mathlib 4.19 file")
-        article = output.read_text(encoding="utf-8")
+        generated = output.read_bytes()
+        if stem in archived_latex:
+            matches = hashlib.sha256(generated).hexdigest() == archived_latex[stem]
+        else:
+            matches = generated == (ROOT / "papers" / output.name).read_bytes()
+        check(len(records) == count and matches,
+              f"{stem} differs from its published Mathlib 4.19 LaTeX")
+        article = generated.decode("utf-8")
         if stem == "mathlib-integer-partitions":
             explanation = next((s for s in article.splitlines() if "rewrite their common index" in s), "")
             check(all(word in explanation for word in ("sum", "parts", "proof irrelevance")) and PENDING not in article,
                   "The partition proof must explain why the sum of the parts fixes their common index")
             verify_indexed_record_controls(data, workspace, env, compiler, "Nat.Partition", 9, 13)
+            verify_partition_congruence(compiler, data, workspace)
         if stem == "mathlib-catalan":
             front = article.split(r"\section*{Prerequisites}", 1)[0].split(r"\begin{proof}", 1)[0]
             equation = next((line for line in front.splitlines() if line.startswith(r"\paragraph{Gosper")), "")

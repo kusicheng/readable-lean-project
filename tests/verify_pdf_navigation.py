@@ -168,7 +168,7 @@ if __name__ == "__main__":
                         default=[ROOT / "papers" / f"mathlib-{name}.pdf" for name in
                                  ("hamiltonian", "double-counting", "derangements", "powerset")])
     for paper in parser.parse_args().papers:
-        if "hamiltonian" in paper.stem.casefold():
+        if paper.stem.casefold() in {"mathlib-hamiltonian", "mathlib-hamiltonian-linked"}:
             for label, (ratio, gap, words, page) in validate_hamiltonian_spacing(paper).items():
                 print(f"{paper.name}: {label}, page {page}, widest measured prose gap "
                       f"{gap:.1f} pt ({ratio:.2f} em) between {words!r}")

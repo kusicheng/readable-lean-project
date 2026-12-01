@@ -195,7 +195,7 @@ Args explicitArgs(const Node& raw, bool includeProofs = false) {
             for (const auto& entry : fn.at(4).children) add(entry);
             std::sort(result.begin(),result.end());
         }
-    } else if (fn.is("l") || fn.is("v") || !raw.mathSymbol.empty()) {
+    } else if (fn.is("l") || fn.is("v") || !raw.mathSymbol().empty()) {
         // Binding metadata for checked local functions is normally present.
         for (std::size_t i = 2; i < raw.children.size(); ++i) result.push_back(&raw.at(i));
     } else throw Unsupported{};
@@ -233,7 +233,7 @@ Display renderArgument(const Node& arg, const Names& names) {
     if (name == "of_eq_true" && count == 2)
         return {"\\operatorname{transport}^{\\leftarrow}_{" + renderArgument(argument(raw,0),names).text +
                 "}(\\mathrm{trivial})"};
-    const auto label = identifier(fn.checkedName.empty() ? name : fn.checkedName);
+    const auto label = identifier(fn.checkedName().empty() ? name : fn.checkedName());
     return raw.is("a") ? call({label}, explicitArgs(raw, true), names) : Display{label};
 }
 
@@ -656,12 +656,21 @@ std::string candidateSource(const Node& candidates, const Names& names) {
 }
 
 bool adjacencyProjection(const Node& field) {
-    return field.is("proj") && field.children.size() == 5 && field.at(1).atom == "SimpleGraph" &&
+    return field.is("proj") && field.children.size() == 5 &&
+           (field.at(1).atom == "SimpleGraph" || field.at(1).atom == "Digraph") &&
            field.at(2).atom == "0" && role(field,4) == "value";
 }
 
-Display adjacency(const Node& graph, const Node* left, const Node* right, const Names& names) {
+Display adjacency(const Node& graph, const Node* left, const Node* right, const Names& names,
+                  bool directed = false) {
     const auto graphName = render(graph,names).text;
+    if (directed) {
+        const std::string arcs = "\\operatorname{arc}_{" + graphName + "}";
+        if (left && right)
+            return {arcs + "(" + render(*left,names).text + "," + render(*right,names).text + ")"};
+        if (left) return {arcs + "(" + render(*left,names).text + ",\\cdot)"};
+        return {arcs};
+    }
     if (!left) {
         if (term(graph).is("a")) return {"\\operatorname{Adj}(" + graphName + ")"};
         return {"\\operatorname{Adj}_{" + graphName + "}"};
@@ -671,6 +680,16 @@ Display adjacency(const Node& graph, const Node* left, const Node* right, const 
     Names inner = names;
     const auto vertex = checkedBinderName(inner,"#adjacency-vertex","v");
     return {vertex + " \\mapsto " + relation + vertex,5};
+}
+
+bool digraphBound(const Node& instance, const Node& domain, const char* projection) {
+    if (!applicationOf(instance,projection,2) || !identicalEncoding(instance.at(2),domain)) return false;
+    const auto& lattice = argument(instance,0);
+    if (!applicationOf(lattice,"CompleteAtomicBooleanAlgebra.toCompleteLattice",2) ||
+        !identicalEncoding(lattice.at(2),domain)) return false;
+    const auto& algebra = argument(lattice,0);
+    return applicationOf(algebra,"Digraph.completeAtomicBooleanAlgebra",1) &&
+           identicalEncoding(argument(algebra,0),argument(domain,0));
 }
 
 // Graphs on a fixed vertex set are ordered by edge inclusion. A local
@@ -789,6 +808,12 @@ Display applyBijection(const Node& map, const Display& x, const Names& names) {
     return {render(map,names).within(95) + "\\left(" + x.text + "\\right)"};
 }
 
+std::optional<std::string> shadowSymbol(const Node& expression, bool applied) {
+    if (applicationOf(expression,"Finset.shadow", applied ? 3 : 2)) return "\\partial";
+    if (applicationOf(expression,"Finset.upShadow", applied ? 4 : 3)) return "\\partial^{+}";
+    return {};
+}
+
 Display render(const Node& input, const Names& names) {
     const Node& raw = withoutUnusedLet(input);
     if (raw.is("v")) {
@@ -807,7 +832,8 @@ Display render(const Node& input, const Names& names) {
                 positiveLevel(level) ? "\\mathsf{Type}" : "\\mathsf{Sort}"};
     }
     if (raw.is("proj")) {
-        if (adjacencyProjection(raw)) return adjacency(raw.at(3),nullptr,nullptr,names);
+        if (adjacencyProjection(raw))
+            return adjacency(raw.at(3),nullptr,nullptr,names,raw.at(1).atom == "Digraph");
         const auto& index = raw.at(2).atom;
         if (raw.at(1).atom == "PSigma" && (index == "0" || index == "1"))
             return pairProjection(raw.at(3),index == "1",names);
@@ -862,15 +888,15 @@ Display render(const Node& input, const Names& names) {
     if ((key == "autoParam" || key == "optParam") && count == 2)
         return render(raw.at(2),names);
     if (application && adjacencyProjection(fn) && (count == 1 || count == 2))
-        return adjacency(fn.at(3),&raw.at(2),count == 2 ? &raw.at(3) : nullptr,names);
+        return adjacency(fn.at(3),&raw.at(2),count == 2 ? &raw.at(3) : nullptr,names,fn.at(1).atom == "Digraph");
     if (application && count == 2) {
         if (const auto* measure = naturalMeasure(fn))
             return infix(measuredValue(*measure,raw.at(2),names),{"<",40},measuredValue(*measure,raw.at(3),names));
     }
     const auto last = [&](std::size_t fromEnd = 0) { return render(argument(raw, fromEnd), names); };
-    const auto named = [&]() { return identifier(fn.checkedName.empty() ? publicSpelling(key) : fn.checkedName); };
-    if (!raw.mathSymbol.empty()) {
-        const auto& label = raw.mathSymbol;
+    const auto named = [&]() { return identifier(fn.checkedName().empty() ? publicSpelling(key) : fn.checkedName()); };
+    if (!raw.mathSymbol().empty()) {
+        const auto& label = raw.mathSymbol();
         if (!std::all_of(label.begin(), label.end(), asciiLetter)) throw Unsupported{};
         return call({functionSymbol(label)},
                     application ? explicitArgs(raw) : Args{}, names);
@@ -898,6 +924,17 @@ Display render(const Node& input, const Names& names) {
     const auto args = explicitArgs(raw);
     const auto arity = [&](std::size_t n) { return args.size() == n; };
     const auto arg = [&](std::size_t i) { return render(*args.at(i), names); };
+    if (arity(1))
+        if (const auto shadow = shadowSymbol(raw,true)) return call({*shadow},args,names);
+    if (arity(0))
+        if (const auto shadow = shadowSymbol(raw,false)) return {*shadow};
+    if (key == "Nat.iterate" && (count == 3 || count == 4) &&
+        applicationOf(raw.at(2),"Finset",1) && applicationOf(raw.at(2).at(2),"Finset",1)) {
+        if (const auto shadow = shadowSymbol(raw.at(3),false)) {
+            const auto iterated = withSuperscript(*shadow, "[" + render(raw.at(4),names).text + "]");
+            return count == 4 ? call({iterated}, Args{&raw.at(5)}, names) : Display{iterated};
+        }
+    }
     if ((key == "Eq.mp" || key == "Eq.mpr" || key == "cast") && count == 4 &&
         role(fn,2) == "value" && arity(1) && hasProofArgument(raw,"2")) {
         // Consecutive changes of type preserve the represented object. Show
@@ -1116,6 +1153,14 @@ Display render(const Node& input, const Names& names) {
             identicalEncoding(carrier.at(2),top.at(2)) && identicalEncoding(carrier.at(3),top.at(3)))
             return {"\\operatorname{full\\,subgraph}(" + render(carrier.at(3),names).text + ")"};
         return {"\\top_{" + render(top,names).text + "}"};
+    }
+    if ((key == "Top.top" || key == "Bot.bot") && count == 2 && applicationOf(raw.at(2),"Digraph",1)) {
+        const bool complete = key == "Top.top";
+        if (digraphBound(raw.at(3),raw.at(2),complete ? "CompleteLattice.toTop" : "CompleteLattice.toBot"))
+            return {std::string(complete ? "\\operatorname{complete\\,digraph}(" :
+                                           "\\operatorname{edgeless\\,digraph}(") +
+                    render(argument(raw.at(2),0),names).text + ")"};
+        return {std::string(complete ? "\\top_{" : "\\bot_{") + render(raw.at(3),names).text + "}"};
     }
     if (count >= 2 && applicationOf(raw.at(2),"SimpleGraph",1)) {
         if (key == "symmDiff" && count == 5 && arity(2)) {
@@ -1407,6 +1452,9 @@ Display render(const Node& input, const Names& names) {
     if (key == "List.reverse" && arity(1)) return {"\\operatorname{reverse}(" + arg(0).text + ")"};
     if ((key == "Finset.Nonempty" || key == "Set.Nonempty") && arity(1))
         return {arg(0).within(41) + "\\ne\\varnothing",40};
+    if (key == "Nontrivial" && count == 1 && applicationOf(raw.at(2),"Digraph",1))
+        return {"\\text{there are two distinct directed graphs on }" +
+                render(argument(raw.at(2),0),names).within(41),40};
     if ((key == "Finset.Nontrivial" || key == "Set.Nontrivial") && count == 2 && arity(1))
         return {arg(0).within(41) + "\\text{ contains two distinct elements}",40};
     if ((key == "Function.Injective" || key == "Function.Surjective" ||
@@ -1428,8 +1476,10 @@ Display render(const Node& input, const Names& names) {
         if (key == "List.filter") return {"\\langle " + range + " \\mid " + body + "\\rangle"};
         return {"\\langle " + body + " \\mid " + range + "\\rangle"};
     }
-    if (key == "SimpleGraph.Adj" && !args.empty() && args.size() <= 3 && count == args.size()+1)
-        return adjacency(*args[0],args.size() >= 2 ? args[1] : nullptr,arity(3) ? args[2] : nullptr,names);
+    if ((key == "SimpleGraph.Adj" || key == "Digraph.Adj") && !args.empty() && args.size() <= 3 &&
+        count == args.size()+1)
+        return adjacency(*args[0],args.size() >= 2 ? args[1] : nullptr,arity(3) ? args[2] : nullptr,
+                         names,key == "Digraph.Adj");
     if (key == "SimpleGraph.Walk" && count == 4 && arity(3))
         return {"\\operatorname{Walk}_{" + arg(0).text + "}(" + arg(1).text + ", " + arg(2).text + ")"};
     if (key == "SimpleGraph.Subgraph.verts" && count == 3 && arity(1))
@@ -1594,7 +1644,7 @@ bool ordinaryArrow(const Node& raw) {
 }
 
 bool collectionType(const std::string& key) {
-    return key == "Finset" || key == "Set" || key == "SimpleGraph" || key == "List" ||
+    return key == "Finset" || key == "Set" || key == "SimpleGraph" || key == "Digraph" || key == "List" ||
            key == "Multiset" || key == "Sym2";
 }
 
@@ -1663,6 +1713,7 @@ std::string objectDescription(const Node& type, const Names& names, bool plural)
         const std::string prefix = key == "Finset" ? noun("a finite subset of ","finite subsets of ") :
             key == "Set" ? noun("a subset of ","subsets of ") :
             key == "SimpleGraph" ? noun("a simple graph on ","simple graphs on ") :
+            key == "Digraph" ? noun("a directed graph on ","directed graphs on ") :
             key == "Multiset" ? noun("a multiset of elements of ","multisets of elements of ") :
             noun("a list of elements of ","lists of elements of ");
         return prefix + "\\(" + element + "\\)";
@@ -1876,10 +1927,16 @@ void bindCheckedAddition(Names& names, const Node& binder, const std::string& sy
 std::string checkedBinderName(Names& names, const std::string& id, const std::string& hint) {
     if (const auto found = names.find(id); found != names.end()) return found->second;
     const auto base = binderBase(hint);
+    const auto index = base.find("_{");
+    const auto indexEnd = index == std::string::npos ? index : base.find('}',index);
     auto candidate = base;
     for (int suffix = 1; std::any_of(names.begin(), names.end(),
-        [&](const auto& item) { return item.second == candidate; }); ++suffix)
-        candidate = base + "_{" + std::to_string(suffix) + "}";
+        [&](const auto& item) { return item.second == candidate; }); ++suffix) {
+        const auto number = std::to_string(suffix);
+        candidate = base;
+        if (indexEnd != std::string::npos) candidate.insert(indexEnd, "," + number);
+        else candidate += "_{" + number + "}";
+    }
     names[id] = candidate;
     return candidate;
 }
@@ -1891,24 +1948,26 @@ std::optional<std::string> checkedFormula(const Node& expression, const Names& n
 
 void prepareCheckedNames(Node& document) {
     std::map<std::string, std::set<std::string>> owners;
-    const auto shortName = [](const std::string& name) {
-        const auto human = publicSpelling(name);
-        return human.substr(human.find_last_of('.') + 1);
-    };
+    std::set<std::string> seen;
     visitConstants(document, [&](Node& c) {
         const auto& name = c.at(1).atom;
+        if (!seen.insert(name).second) return;
         const auto readable = publicSpelling(name);
-        if (!readable.empty() && readable.front() != '_' && readable.find("._") == std::string::npos)
-            owners[shortName(name)].insert(name);
+        if (!readable.empty() && readable.front() != '_' && readable.find("._") == std::string::npos) {
+            owners[readable.substr(readable.find_last_of('.') + 1)].insert(name);
+        }
     });
+    std::map<std::string, std::shared_ptr<const Node::Presentation>> names;
+    for (const auto& [leaf, qualified] : owners) {
+        for (const auto& name : qualified) {
+            const auto display = qualified.size() == 1 ? leaf :
+                name == publicSpelling(name) ? name : "local." + name.substr(9);
+            names.emplace(name, std::make_shared<Node::Presentation>(Node::Presentation{{}, display}));
+        }
+    }
     visitConstants(document, [&](Node& c) {
-        const auto& name = c.at(1).atom;
-        const auto leaf = shortName(name);
-        const auto found = owners.find(leaf);
-        if (found == owners.end() || !found->second.count(name)) return;
-        if (found->second.size() == 1) c.checkedName = leaf;
-        else if (name == publicSpelling(name)) c.checkedName = name;
-        else c.checkedName = "local." + name.substr(9);
+        const auto found = names.find(c.at(1).atom);
+        if (found != names.end()) c.setPresentation(found->second);
     });
 }
 

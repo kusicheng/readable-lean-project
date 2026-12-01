@@ -4,6 +4,7 @@
 #include <charconv>
 #include <istream>
 #include <iterator>
+#include <streambuf>
 #include <stdexcept>
 #include <utility>
 
@@ -43,53 +44,75 @@ namespace {
 
 class Parser {
 public:
-    explicit Parser(std::istream& input)
-        : source_(std::istreambuf_iterator<char>(input), {}) {}
+    explicit Parser(std::istream& input) : source_(*input.rdbuf()) {}
 
     Node parse() {
         Node result = value();
         space();
-        if (pos_ != source_.size()) invalid();
+        if (peek() != eof) invalid();
         return result;
     }
 
 private:
-    std::string source_;
+    using Traits = std::char_traits<char>;
+    static constexpr auto eof = Traits::eof();
+    std::streambuf& source_;
+    // Nested arrays leave the entries already parsed for their parent in
+    // place. Move each finished array into one allocation of the right size.
+    std::vector<Node> items_;
     std::size_t pos_ = 0;
+
+    int peek() { return source_.sgetc(); }
+    int next() {
+        const auto item = source_.sbumpc();
+        if (item == eof) invalid();
+        ++pos_;
+        return item;
+    }
 
     [[noreturn]] void invalid() const {
         throw std::runtime_error("Invalid adapter JSON at byte " + std::to_string(pos_));
     }
 
     void space() {
-        while (pos_ < source_.size() &&
-               std::string(" \n\r\t").find(source_[pos_]) != std::string::npos) ++pos_;
+        for (int c = peek(); c == ' ' || c == '\n' || c == '\r' || c == '\t'; c = peek())
+            next();
     }
 
     bool take(char character) {
-        if (pos_ == source_.size() || source_[pos_] != character) return false;
-        ++pos_;
+        if (peek() != character) return false;
+        next();
         return true;
     }
 
     Node value() {
         space();
-        if (take('"')) return {quoted(), {}, false, {}, false};
+        if (take('"')) {
+            Node result;
+            result.atom = quoted();
+            return result;
+        }
         if (take('{')) return object();
         if (!take('[')) invalid();
-        Node result{{}, {}, true, {}, false};
+        Node result;
+        result.array = true;
         space();
         if (take(']')) return result;
+        const auto start = items_.size();
         do {
-            result.children.push_back(value());
+            items_.push_back(value());
             space();
         } while (take(','));
         if (!take(']')) invalid();
+        auto first = items_.begin() + start;
+        result.children.assign(std::make_move_iterator(first), std::make_move_iterator(items_.end()));
+        items_.resize(start);
         return result;
     }
 
     Node object() {
-        Node result{{}, {}, false, {}, true};
+        Node result;
+        result.isObject = true;
         space();
         if (take('}')) return result;
         do {
@@ -98,7 +121,7 @@ private:
             const auto key = quoted();
             space();
             if (!take(':')) invalid();
-            if (!result.object.emplace(key, value()).second) invalid();
+            if (!result.members().emplace(key, value()).second) invalid();
             space();
         } while (take(','));
         if (!take('}')) invalid();
@@ -108,8 +131,7 @@ private:
     unsigned hex() {
         unsigned result = 0;
         for (int i = 0; i < 4; ++i) {
-            if (pos_ == source_.size()) invalid();
-            const char digit = source_[pos_++];
+            const int digit = next();
             result *= 16;
             if (digit >= '0' && digit <= '9') result += digit - '0';
             else if (digit >= 'a' && digit <= 'f') result += digit - 'a' + 10;
@@ -121,16 +143,15 @@ private:
 
     std::string quoted() {
         std::string result;
-        while (pos_ < source_.size()) {
-            const auto character = static_cast<unsigned char>(source_[pos_++]);
+        while (true) {
+            const int character = next();
             if (character == '"') return result;
             if (character < ' ') invalid();
             if (character != '\\') {
                 result += static_cast<char>(character);
                 continue;
             }
-            if (pos_ == source_.size()) invalid();
-            const char escape = source_[pos_++];
+            const int escape = next();
             switch (escape) {
             case '\\': case '/': case '"': result += escape; break;
             case 'b': result += '\b'; break;
@@ -170,7 +191,6 @@ private:
             default: invalid();
             }
         }
-        invalid();
     }
 };
 
@@ -277,6 +297,47 @@ std::string format(const Math& expression, const Names& names, int enclosing) {
 
 } // namespace
 
+Node::Node(const Node& other)
+    : atom(other.atom), children(other.children), array(other.array), isObject(other.isObject),
+      object_(other.object_ ? std::make_unique<Members>(*other.object_) : nullptr),
+      presentation_(other.presentation_) {}
+
+Node& Node::operator=(const Node& other) {
+    if (this != &other) *this = Node(other);
+    return *this;
+}
+
+const Node::Members& Node::members() const {
+    static const Members empty;
+    return object_ ? *object_ : empty;
+}
+
+Node::Members& Node::members() {
+    if (!object_) object_ = std::make_unique<Members>();
+    return *object_;
+}
+
+const std::string& Node::mathSymbol() const {
+    static const std::string empty;
+    return presentation_ ? presentation_->symbol : empty;
+}
+
+const std::string& Node::checkedName() const {
+    static const std::string empty;
+    return presentation_ ? presentation_->name : empty;
+}
+
+void Node::setMathSymbol(std::string symbol) {
+    presentation_ = std::make_shared<Presentation>(Presentation{std::move(symbol), checkedName()});
+}
+
+void Node::setPresentation(std::shared_ptr<const Presentation> presentation) {
+    if (!mathSymbol().empty())
+        presentation_ = std::make_shared<Presentation>(Presentation{mathSymbol(), presentation->name});
+    else
+        presentation_ = std::move(presentation);
+}
+
 const Node& Node::at(std::size_t index) const {
     if (!array || index >= children.size()) throw std::runtime_error("Malformed adapter node");
     return children[index];
@@ -287,8 +348,9 @@ bool Node::is(const char* tag) const {
 }
 
 const Node* Node::lookup(const std::string& key) const {
-    const auto entry = object.find(key);
-    return entry == object.end() ? nullptr : &entry->second;
+    if (!object_) return nullptr;
+    const auto entry = object_->find(key);
+    return entry == object_->end() ? nullptr : &entry->second;
 }
 
 Node readJson(std::istream& input) { return Parser(input).parse(); }
@@ -342,11 +404,11 @@ Math math(const Node& expression, const Substitution& substitutions) {
         return math(raw.at(5), inner);
     }
     const auto name = head(raw);
-    if (!raw.mathSymbol.empty()) {
+    if (!raw.mathSymbol().empty()) {
         std::vector<Math> args;
         for (std::size_t i = 2; raw.is("a") && i < raw.children.size(); ++i)
             args.push_back(math(raw.at(i), substitutions));
-        return Math(Kind::function, name, raw.mathSymbol, std::move(args));
+        return Math(Kind::function, name, raw.mathSymbol(), std::move(args));
     }
     if (name == "Nat") return Math(Kind::nat);
     if (name == "Nat.zero") return Math(Kind::numeral, "0");

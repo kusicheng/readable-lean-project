@@ -52,7 +52,7 @@ std::string field(const Node& node, const std::string& key, bool required = fals
 
 void fields(const Node& node, const std::set<std::string>& allowed) {
     if (!node.isObject) throw std::runtime_error("Expected a chapter object");
-    for (const auto& entry : node.object) {
+    for (const auto& entry : node.members()) {
         if (allowed.count(entry.first) == 0)
             throw std::runtime_error("Unknown chapter field " + entry.first);
     }
@@ -464,70 +464,151 @@ static std::string resultTitle(const Node& record, bool sourcePaper) {
     return sourceTitle();
 }
 
-Chapter readChapter(const std::filesystem::path& path) {
-    const auto root = read(path);
-    fields(root, {"title", "introduction", "terminology", "glossary", "sections",
-                  "symbols", "prerequisites", "format"});
+namespace {
+
+void mergeText(std::map<std::string, std::string>& entries, const std::string& key,
+               const std::string& value, const char* label) {
+    const auto [existing, inserted] = entries.emplace(key, value);
+    if (!inserted && existing->second != value)
+        throw std::runtime_error(std::string("Conflicting ") + label + " " + key);
+}
+
+std::filesystem::path layoutPath(const std::filesystem::path& owner, const Node& node,
+                                 const char* description) {
+    const auto name = prose(node, description);
+    if (name.find_first_not_of(" \t\r\n") == std::string::npos)
+        throw std::runtime_error(std::string("An empty path for ") + description);
+    return owner.parent_path() / std::filesystem::u8path(name);
+}
+
+class ChapterReader {
+public:
+    Chapter load(const std::filesystem::path& path) {
+        visit(path, true);
+        if (chapter.sections.empty())
+            throw std::runtime_error("A chapter must list at least one section");
+        if (const auto it = terminology.find("witness"); it != terminology.end())
+            chapter.terms.witness = it->second;
+        if (const auto it = terminology.find("induction_hypothesis"); it != terminology.end())
+            chapter.terms.inductionHypothesis = it->second;
+        return std::move(chapter);
+    }
+
+private:
     Chapter chapter;
-    chapter.title = field(root, "title", true);
-    chapter.introduction = field(root, "introduction");
-    if (root.lookup("format")) {
-        const auto format = field(root, "format", true);
-        if (format != "paper" && format != "chapter") throw std::runtime_error("Unknown document format");
-        chapter.paper = format == "paper";
+    std::vector<std::filesystem::path> active;
+    std::set<std::filesystem::path> loaded;
+    std::set<std::string> selectedNames;
+    std::map<std::string, std::string> terminology;
+    std::map<std::string, std::string> glossary;
+    std::map<std::string, std::string> symbolOwners;
+
+    void visit(const std::filesystem::path& requested, bool rootLayout) {
+        std::error_code error;
+        const auto path = std::filesystem::canonical(requested, error);
+        if (error) throw std::runtime_error("Cannot read chapter input " + requested.u8string());
+        const auto sameFile = [&](const auto& other) {
+            std::error_code comparisonError;
+            return path == other || std::filesystem::equivalent(path, other, comparisonError);
+        };
+        if (loaded.count(path) || std::any_of(loaded.begin(), loaded.end(), sameFile)) return;
+        const auto cycle = std::find_if(active.begin(), active.end(), sameFile);
+        if (cycle != active.end()) {
+            std::string message = "Cyclic chapter import";
+            for (auto it = cycle; it != active.end(); ++it) message += " -> " + it->u8string();
+            throw std::runtime_error(message + " -> " + path.u8string());
+        }
+
+        const auto layout = read(path);
+        fields(layout, {"title", "introduction", "terminology", "glossary", "sections",
+                        "symbols", "prerequisites", "format", "imports"});
+        const auto title = field(layout, "title", rootLayout || layout.lookup("title"));
+        const auto introduction = field(layout, "introduction");
+        const auto format = field(layout, "format", layout.lookup("format") != nullptr);
+        if (!format.empty() && format != "paper" && format != "chapter")
+            throw std::runtime_error("Unknown document format");
+        if (rootLayout) {
+            chapter.title = title;
+            chapter.introduction = introduction;
+            chapter.paper = format == "paper";
+        }
+
+        active.push_back(path);
+        if (const auto* imports = layout.lookup("imports")) {
+            if (!imports->array) throw std::runtime_error("Expected an array of chapter imports");
+            for (const auto& entry : imports->children)
+                visit(layoutPath(path, entry, "chapter import"), false);
+        }
+        mergeMetadata(layout);
+        if (const auto* sections = layout.lookup("sections")) appendSections(path, *sections);
+        active.pop_back();
+        loaded.insert(path);
     }
-    if (const auto* titles = root.lookup("prerequisites")) {
+
+    void mergeMetadata(const Node& layout);
+    void appendSections(const std::filesystem::path& path, const Node& sections);
+};
+
+void ChapterReader::mergeMetadata(const Node& layout) {
+    if (const auto* titles = layout.lookup("prerequisites")) {
         if (!titles->isObject) throw std::runtime_error("Expected a dictionary of prerequisite titles");
-        for (const auto& entry : titles->object)
-            chapter.prerequisiteTitles.emplace(entry.first, field(*titles, entry.first, true));
+        for (const auto& entry : titles->members())
+            mergeText(chapter.prerequisiteTitles, entry.first, field(*titles, entry.first, true),
+                      "prerequisite title for");
     }
-    if (const auto* symbols = root.lookup("symbols")) {
+    if (const auto* symbols = layout.lookup("symbols")) {
         if (!symbols->isObject) throw std::runtime_error("Expected a symbol dictionary");
-        std::set<std::string> used;
-        for (const auto& entry : symbols->object) {
+        for (const auto& entry : symbols->members()) {
             const auto label = prose(entry.second, "symbol");
             if (label.empty() || !std::all_of(label.begin(), label.end(),
                     [](char c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'); }))
                 throw std::runtime_error("A mathematical symbol must contain only ASCII letters");
-            if (!used.insert(label).second) throw std::runtime_error("Duplicate mathematical symbol " + label);
-            chapter.symbols.emplace(entry.first, label);
+            mergeText(chapter.symbols, entry.first, label, "mathematical symbol for");
+            const auto [owner, inserted] = symbolOwners.emplace(label, entry.first);
+            if (!inserted && owner->second != entry.first)
+                throw std::runtime_error("Duplicate mathematical symbol " + label);
         }
     }
-    if (const auto* terminology = root.lookup("terminology")) {
-        fields(*terminology, {"witness", "induction_hypothesis"});
-        if (terminology->lookup("witness"))
-            chapter.terms.witness = field(*terminology, "witness", true);
-        if (terminology->lookup("induction_hypothesis"))
-            chapter.terms.inductionHypothesis = field(*terminology, "induction_hypothesis", true);
+    if (const auto* terms = layout.lookup("terminology")) {
+        fields(*terms, {"witness", "induction_hypothesis"});
+        for (const auto& entry : terms->members())
+            mergeText(terminology, entry.first, field(*terms, entry.first, true), "terminology for");
     }
-    if (const auto* glossary = root.lookup("glossary")) {
-        if (!glossary->array) throw std::runtime_error("Expected a glossary array");
-        std::set<std::string> terms;
-        for (const auto& entry : glossary->children) {
+    if (const auto* definitions = layout.lookup("glossary")) {
+        if (!definitions->array) throw std::runtime_error("Expected a glossary array");
+        std::set<std::string> localTerms;
+        for (const auto& entry : definitions->children) {
             fields(entry, {"term", "definition"});
-            auto term = field(entry, "term", true);
-            if (!terms.insert(term).second) throw std::runtime_error("Duplicate glossary term " + term);
-            chapter.glossary.emplace_back(std::move(term), field(entry, "definition", true));
+            const auto term = field(entry, "term", true);
+            const auto definition = field(entry, "definition", true);
+            if (!localTerms.insert(term).second) throw std::runtime_error("Duplicate glossary term " + term);
+            const auto [existing, inserted] = glossary.emplace(term, definition);
+            if (inserted) chapter.glossary.emplace_back(term, definition);
+            else if (existing->second != definition) throw std::runtime_error("Conflicting glossary term " + term);
         }
     }
-    const auto& sections = member(root, "sections");
-    if (!sections.array || sections.children.empty())
-        throw std::runtime_error("A chapter must list at least one section");
-    std::set<std::string> names;
+}
+
+void ChapterReader::appendSections(const std::filesystem::path& path, const Node& sections) {
+    if (!sections.array) throw std::runtime_error("Expected an array of chapter sections");
     for (const auto& entry : sections.children) {
-        chapter.sections.push_back(entry.isString() ?
-            section(read(path.parent_path() / prose(entry, "section file"))) : section(entry));
-        const auto& current = chapter.sections.back();
-        if (!current.main.empty() && chapter.sections.size() != sections.children.size())
+        auto current = entry.isString() ? section(read(layoutPath(path, entry, "section file"))) : section(entry);
+        if (!current.main.empty() && &entry != &sections.children.back())
             throw std::runtime_error("The main result must be in the final section");
         for (const auto& selected : current.theorems) {
             checkName(selected.theorem);
             if (!selected.alternate.empty()) checkName(selected.alternate);
-            if (!names.insert(selected.theorem).second)
+            if (!selectedNames.insert(selected.theorem).second)
                 throw std::runtime_error("Duplicate chapter theorem " + selected.theorem);
         }
+        chapter.sections.push_back(std::move(current));
     }
-    return chapter;
+}
+
+} // namespace
+
+Chapter readChapter(const std::filesystem::path& path) {
+    return ChapterReader{}.load(path);
 }
 
 void applyChapterSymbols(Node& checked, const Chapter& chapter) {
@@ -555,7 +636,7 @@ void applyChapterSymbols(Node& checked, const Chapter& chapter) {
             const auto symbol = chapter.symbols.find(name);
             if (symbol != chapter.symbols.end() &&
                 arities.at(name) == (node.is("a") ? node.children.size() - 2 : 0))
-                node.mathSymbol = symbol->second;
+                node.setMathSymbol(symbol->second);
         }
         for (auto& child : node.children) self(self, child);
     };
@@ -569,6 +650,7 @@ std::string declarationTitle(const std::string& name) {
     if (name == "Finset.powersetCard") return "Subsets of prescribed cardinality";
     if (name == "SimpleGraph.Walk.IsHamiltonian") return "Hamiltonian paths";
     if (name == "SimpleGraph.IsHamiltonian") return "Hamiltonian graphs";
+    if (name == "Digraph.emptyDigraph") return "Edgeless digraph";
     const auto leaf = name.substr(name.find_last_of('.') + 1);
     std::vector<std::string> words;
     std::string word;
@@ -638,17 +720,8 @@ std::string prerequisiteReference(const Node& entry) {
 
 // Automatically sized TeX delimiters form unbreakable boxes. Use ordinary
 // delimiters in long inline formulas so TeX can wrap at their operators.
-std::string wrapPaperMath(std::string text) {
-    // Keep amsthm's end-of-proof mark on the final text line. A blank
-    // paragraph before the environment ends otherwise strands it on its own.
-    for (std::size_t end=0; (end=text.find("\\end{proof}",end))!=std::string::npos; ) {
-        const auto last=text.find_last_not_of(" \t\r\n",end-1);
-        if (last!=std::string::npos) {
-            text.replace(last+1,end-last-1,"\n");
-            end=last+2;
-        }
-        end+=sizeof("\\end{proof}")-1;
-    }
+void writeWrappedPaperMath(std::ostream& output, const std::string& document) {
+    const std::string_view text(document);
     // The checked formula printer uses this atom only for the standard
     // rational reciprocal. Look in prerequisites as well as proof bodies.
     std::string conventions;
@@ -664,37 +737,63 @@ std::string wrapPaperMath(std::string text) {
     if (text.find("\\operatorname{incl}_{") != std::string::npos)
         conventions += "\nThe inclusion \\(\\operatorname{incl}_{G,H}\\) of graphs on the same vertex set "
                        "fixes each vertex and carries each edge of \\(G\\) to the same edge in \\(H\\).\n\n";
+    if (text.find("\\partial\\left(") != std::string::npos || text.find("\\partial^{[") != std::string::npos)
+        conventions += "\nThe lower shadow \\(\\partial\\mathcal{A}\\) consists of the sets obtained by "
+                       "deleting one element from a member of \\(\\mathcal{A}\\).\n\n";
+    if (text.find("\\partial^{+}") != std::string::npos)
+        conventions += "\nThe upper shadow \\(\\partial^{+}\\mathcal{A}\\) consists of the sets obtained by "
+                       "adding one element to a member of \\(\\mathcal{A}\\).\n\n";
+    if (text.find("\\partial^{[") != std::string::npos || text.find("{\\partial^{+}}^{[") != std::string::npos)
+        conventions += "A superscript \\([k]\\) means that the shadow operation is applied \\(k\\) times.\n\n";
+    auto insertion = std::string_view::npos;
     if (!conventions.empty()) {
         const auto abstractEnd = text.find("\\end{abstract}\n");
-        const std::string heading = abstractEnd == std::string::npos ? "\\maketitle\n" : "\\end{abstract}\n";
+        const std::string_view heading = abstractEnd == std::string_view::npos ? "\\maketitle\n" : "\\end{abstract}\n";
         const auto end = text.find(heading);
-        if (end != std::string::npos)
-            text.insert(end + heading.size(),conventions);
+        if (end != std::string_view::npos) insertion = end + heading.size();
     }
-    std::size_t start = 0;
-    while ((start = text.find("\\(",start)) != std::string::npos) {
-        const auto end = text.find("\\)",start+2);
-        if (end == std::string::npos) break;
-        auto segment = text.substr(start+2,end-start-2);
-        if (segment.size() > 110) {
-            for (const std::string command : {"\\left","\\right"}) {
-                std::size_t pos = 0;
-                while ((pos=segment.find(command,pos)) != std::string::npos) {
-                    const auto after = pos+command.size();
-                    if (after < segment.size() && segment[after] == '.')
-                        segment.erase(pos,command.size()+1);
-                    else if (after < segment.size() && std::string("()[]|\\").find(segment[after]) != std::string::npos)
-                        segment.erase(pos,command.size());
-                    else pos = after;
-                }
-            }
-            for (std::size_t i=0; (i=segment.find(", ",i)) != std::string::npos; i+=15)
-                if (i==0 || segment[i-1]!='\\') segment.insert(i+1,"\\allowbreak{}");
-            text.replace(start+2,end-start-2,segment);
+    const auto emit = [&](std::size_t begin, std::size_t end) {
+        if (insertion >= begin && insertion <= end) {
+            output << text.substr(begin, insertion - begin) << conventions;
+            begin = insertion;
+            insertion = std::string_view::npos;
         }
-        start += segment.size()+4;
+        output << text.substr(begin, end - begin);
+    };
+    constexpr std::string_view proofEnd = "\\end{proof}";
+    std::size_t pending = 0;
+    for (auto start = text.find('\\'); start != std::string_view::npos; start = text.find('\\', start + 1)) {
+        if (text.substr(start, proofEnd.size()) == proofEnd) {
+            // Trailing blank paragraphs strand amsthm's end-of-proof mark.
+            const auto last = text.find_last_not_of(" \t\r\n", start - 1);
+            emit(pending, last == std::string_view::npos ? start : std::max(pending, last + 1));
+            if (last != std::string_view::npos) output << '\n';
+            pending = start;
+        }
+        if (text.substr(start, 2) != "\\(") continue;
+        const auto end = text.find("\\)", start + 2);
+        if (end == std::string_view::npos) continue;
+        if (end - start - 2 <= 110) continue;
+        auto segment = std::string(text.substr(start + 2, end - start - 2));
+        for (const std::string_view command : {"\\left", "\\right"}) {
+            std::size_t pos = 0;
+            while ((pos = segment.find(command, pos)) != std::string::npos) {
+                const auto after = pos + command.size();
+                if (after < segment.size() && segment[after] == '.')
+                    segment.erase(pos, command.size() + 1);
+                else if (after < segment.size() && std::string_view("()[]|\\").find(segment[after]) != std::string_view::npos)
+                    segment.erase(pos, command.size());
+                else pos = after;
+            }
+        }
+        for (std::size_t i = 0; (i = segment.find(", ", i)) != std::string::npos; i += 15)
+            if (i == 0 || segment[i - 1] != '\\') segment.insert(i + 1, "\\allowbreak{}");
+        emit(pending, start + 2);
+        output << segment;
+        pending = end;
+        start = end;
     }
-    return text;
+    emit(pending, text.size());
 }
 
 static bool hamiltonianSingletonConvention(const Node& equation) {
@@ -969,6 +1068,9 @@ std::vector<const Node*> orderTheorems(const Node& document, const Chapter* chap
     } else {
         for (const auto& record : records.children) selected.push_back(&record);
     }
+    std::map<std::string, std::size_t> positions;
+    for (std::size_t index = 0; index < selected.size(); ++index)
+        positions.emplace(selected[index]->at(0).atom, index);
     std::set<std::string> visited;
     std::set<std::string> active;
     std::vector<const Node*> ordered;
@@ -979,9 +1081,12 @@ std::vector<const Node*> orderTheorems(const Node& document, const Chapter* chap
         std::set<std::string> dependencies;
         std::set<std::string> expanded;
         theoremDependencies(record.at(2), byName, helpers, expanded, dependencies);
-        for (const auto* candidate : selected) {
+        std::vector<std::size_t> sorted;
+        for (const auto& dependency : dependencies) sorted.push_back(positions.at(dependency));
+        std::sort(sorted.begin(), sorted.end());
+        for (const auto index : sorted) {
+            const auto* candidate = selected[index];
             const auto& dependency = candidate->at(0).atom;
-            if (dependencies.count(dependency) == 0) continue;
             if (chapter && sectionIds.at(dependency) > sectionIds.at(name))
                 throw std::runtime_error(name + " depends on a later section via " + dependency);
             visit(*candidate);

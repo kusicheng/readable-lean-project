@@ -1,5 +1,11 @@
 # Generated papers and their Lean sources
 
+## Focus a paper on one result
+
+Export the original Mathlib Hamiltonian file, then select `SimpleGraph.Walk.IsPath.isHamiltonian_iff` with `--focus`. The compiler keeps the two lemmas that establish the two directions. The verification produced two pages and checked all ten citation links. Use `--graph` to inspect the retained and removed results. [Pruning commands](configuration.md#keep-only-proofs-that-support-a-result)
+
+The combined incidence and first-moment example uses two existing layouts. It produces ten proofs under one title. The proof of the final bound cites the incidence result from the earlier section. [Combined layout](../chapter/incidence-and-first-moment.json) · [Chapter import commands](configuration.md#reuse-chapter-layouts)
+
 ## A short proof to read first
 
 The two-page Bell paper derives a recurrence by taking the last factor of a finite product, then obtains a factorial quotient by dividing by a positive integer. It compiles two original Mathlib proofs with their prerequisites stated on page 1. The three-page matching paper shows why the number of vertices covered by a matching is even. Both papers are direct compiler output. [Bell PDF](../papers/uniform-bell.pdf) · [Bell LaTeX](../papers/uniform-bell.tex) · [Matching PDF](../papers/matching-parity.pdf) · [Matching LaTeX](../papers/matching-parity.tex)
@@ -14,27 +20,27 @@ The exercise asks for a finite-sum proof of the weighted pigeonhole principle. S
 
 In the Hamiltonian graph paper, click either lemma citation in **Corollary 5** to go directly to its statement and proof. Lemma 2 shows that a Hamiltonian path visits every vertex, and Lemma 4 proves the converse for a path. For a counting argument, start with **Lemma 7** on page 7. A Hamiltonian path visits each vertex once, so its vertex sequence has one entry per vertex and the path has one fewer edge. **Theorem 13** applies that lemma to the tail of a cycle to show the cycle has as many edges as vertices. Each equality in those counts comes from the checked proof. [PDF](../papers/mathlib-hamiltonian.pdf) · [LaTeX](../papers/mathlib-hamiltonian.tex) · [Original Lean file](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/SimpleGraph/Hamiltonian.lean)
 
-In the derangements paper, Lemma 2 counts objects using a bijection supplied by Mathlib. The compiler identifies its domain and the two alternatives in its range. The proof of the final alternating-sum formula states the sum at zero, then gives the successor step and its induction hypothesis. The article was typeset directly from the compiler's LaTeX. [PDF](../papers/mathlib-derangements.pdf) · [LaTeX](../papers/mathlib-derangements.tex) · [Original Lean file](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Derangements/Finite.lean)
+In the derangements paper, Lemma 2 counts objects using a bijection supplied by Mathlib. The compiler identifies its domain and the two alternatives in its range. The proof of the final alternating-sum formula states the sum at zero, then gives the successor step and its induction hypothesis. The article was typeset directly from the compiler's LaTeX. [PDF](../papers/mathlib-derangements.pdf) · [Original Lean file](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Derangements/Finite.lean)
 
-The following articles likewise use the entire original source file. Each Lean link identifies the Mathlib 4.19 revision used in the experiment.
+The following articles likewise use the entire original source file. Each Lean link identifies the Mathlib 4.19 revision used in the experiment. [Regenerate the LaTeX](configuration.md#regenerate-a-mathlib-papers-latex)
 
 | Article | Generated paper | Lean input |
 |---|---|---|
-| Refined Bell numbers | [PDF](../papers/mathlib-bell.pdf) · [LaTeX](../papers/mathlib-bell.tex) | [Bell](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Enumerative/Bell.lean) |
-| Dyck words and binary trees | [PDF](../papers/mathlib-dyck-words.pdf) · [LaTeX](../papers/mathlib-dyck-words.tex) | [DyckWord](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Enumerative/DyckWord.lean) |
-| Catalan numbers and binary trees | [PDF](../papers/mathlib-catalan.pdf) · [LaTeX](../papers/mathlib-catalan.tex) | [Catalan](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Enumerative/Catalan.lean) |
+| Refined Bell numbers | [PDF](../papers/mathlib-bell.pdf) | [Bell](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Enumerative/Bell.lean) |
+| Dyck words and binary trees | [PDF](../papers/mathlib-dyck-words.pdf) | [DyckWord](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Enumerative/DyckWord.lean) |
+| Catalan numbers and binary trees | [PDF](../papers/mathlib-catalan.pdf) | [Catalan](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Enumerative/Catalan.lean) |
 | Integer partitions | [PDF](../papers/mathlib-integer-partitions.pdf) · [LaTeX](../papers/mathlib-integer-partitions.tex) | [Partition](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Enumerative/Partition.lean) |
-| Matchings in graphs | [PDF](../papers/mathlib-matching.pdf) · [LaTeX](../papers/mathlib-matching.tex) | [Matching](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/SimpleGraph/Matching.lean) |
-| Pigeonhole principles | [PDF](../papers/mathlib-pigeonhole.pdf) · [LaTeX](../papers/mathlib-pigeonhole.tex) | [Pigeonhole](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Pigeonhole.lean) |
-| Double counting | [PDF](../papers/mathlib-double-counting.pdf) · [LaTeX](../papers/mathlib-double-counting.tex) | [DoubleCounting](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Enumerative/DoubleCounting.lean) |
-| Subsets of a finite set | [PDF](../papers/mathlib-powerset.pdf) · [LaTeX](../papers/mathlib-powerset.tex) | [Powerset](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Finset/Powerset.lean) |
-| Degree sum | [PDF](../papers/mathlib-degree-sum.pdf) · [LaTeX](../papers/mathlib-degree-sum.tex) | [DegreeSum](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/SimpleGraph/DegreeSum.lean) |
-| Hall's marriage theorem | [PDF](../papers/mathlib-hall.pdf) · [LaTeX](../papers/mathlib-hall.tex) | [Hall](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Hall/Finite.lean) |
-| Inclusion-exclusion | [PDF](../papers/mathlib-inclusion-exclusion.pdf) · [LaTeX](../papers/mathlib-inclusion-exclusion.tex) | [InclusionExclusion](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Enumerative/InclusionExclusion.lean) |
-| Intersecting families | [PDF](../papers/mathlib-intersecting.pdf) · [LaTeX](../papers/mathlib-intersecting.tex) | [Intersecting](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/SetFamily/Intersecting.lean) |
-| Cardinalities of finite sets | [PDF](../papers/mathlib-finset-card.pdf) · [LaTeX](../papers/mathlib-finset-card.tex) | [Card](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Finset/Card.lean) |
-| Turán's theorem | [PDF](../papers/mathlib-turan.pdf) · [LaTeX](../papers/mathlib-turan.tex) | [Turan](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/SimpleGraph/Turan.lean) |
-| The LYM inequality and Sperner's theorem | [PDF](../papers/mathlib-lym.pdf) · [LaTeX](../papers/mathlib-lym.tex) | [LYM](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/SetFamily/LYM.lean) |
+| Matchings in graphs | [PDF](../papers/mathlib-matching.pdf) | [Matching](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/SimpleGraph/Matching.lean) |
+| Pigeonhole principles | [PDF](../papers/mathlib-pigeonhole.pdf) | [Pigeonhole](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Pigeonhole.lean) |
+| Double counting | [PDF](../papers/mathlib-double-counting.pdf) | [DoubleCounting](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Enumerative/DoubleCounting.lean) |
+| Subsets of a finite set | [PDF](../papers/mathlib-powerset.pdf) | [Powerset](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Finset/Powerset.lean) |
+| Degree sum | [PDF](../papers/mathlib-degree-sum.pdf) | [DegreeSum](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/SimpleGraph/DegreeSum.lean) |
+| Hall's marriage theorem | [PDF](../papers/mathlib-hall.pdf) | [Hall](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Hall/Finite.lean) |
+| Inclusion-exclusion | [PDF](../papers/mathlib-inclusion-exclusion.pdf) | [InclusionExclusion](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/Enumerative/InclusionExclusion.lean) |
+| Intersecting families | [PDF](../papers/mathlib-intersecting.pdf) | [Intersecting](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/SetFamily/Intersecting.lean) |
+| Cardinalities of finite sets | [PDF](../papers/mathlib-finset-card.pdf) | [Card](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Finset/Card.lean) |
+| Turán's theorem | [PDF](../papers/mathlib-turan.pdf) | [Turan](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/SimpleGraph/Turan.lean) |
+| The LYM inequality and Sperner's theorem | [PDF](../papers/mathlib-lym.pdf) | [LYM](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Combinatorics/SetFamily/LYM.lean) |
 
 ## Where the prose comes from
 

@@ -25,20 +25,29 @@ private def binderKind : BinderInfo → Json
   | .strictImplicit => text "strictImplicit"
   | .instImplicit => text "instance"
 
-private def namedHead (fn application : Expr) : MetaM Json := do
+private def applicationHead (fn application : Expr) (retainResult : Bool := false) :
+    MetaM (Array Json × Option Expr) := do
   let (tag, name) := if fn.isFVar then ("v", binderId fn) else ("c", text fn.constName!.toString)
   let mut visible := #[]
   let mut premises := #[]
+  let mut unfoldedBinder := false
   let mut type ← inferType fn
   let args := application.getAppArgs
   for arg in args, i in [:args.size] do
+    if retainResult && !type.isForall then
+      unfoldedBinder := true
     let .forallE _ domain body info ← whnf type | throwError "Expected a function in a checked application"
     if ← isProp domain then
       premises := premises.push (text (toString i))
     else if info == .default then
       visible := visible.push (text (toString i))
     type := body.instantiate1 arg
-  return Json.arr #[text tag, name, ← roleFromType type, Json.arr visible, Json.arr premises]
+  let role ← roleFromType type
+  return (#[text tag, name, role, Json.arr visible, Json.arr premises],
+    if unfoldedBinder && role == text "proof" then some type else none)
+
+private def namedHead (fn application : Expr) : MetaM Json := do
+  return Json.arr (← applicationHead fn application).1
 
 /-- A product match with a single branch is its body applied to the two projections.
     Keep the original term if Lean does not validate the replacement definitionally. -/
@@ -95,9 +104,10 @@ private def binaryInductionCase? (domain table proof : Expr) : MetaM (Option (Ex
       return some (target, targets)
 
 /-- Export kernel expressions while opening binders for local type inference.
-    Proof annotations are suppressed in type trees and on application heads. -/
+    An applied lambda's body can retain result types when a declaration uses a
+    defined predicate in place of an explicit function type. -/
 private partial def serialize (expression : Expr) (annotateProofs : Bool)
-    (compactRing : Bool := false) : MetaM Json := do
+    (compactRing : Bool := false) (retainResult : Bool := false) : MetaM Json := do
   let e ← if annotateProofs then pure expression else expandPairMatch expression.headBeta
   -- A ring certificate proves that both sides have the same normal form. In
   -- the bounded retry, retain its original equality. C++ recomputes both
@@ -115,7 +125,7 @@ private partial def serialize (expression : Expr) (annotateProofs : Bool)
       let domainJson ← serialize domain false
       withLocalDecl name info domain fun var => do
         let proof := body.instantiate1 var
-        let bodyJson ← serialize proof annotateProofs compactRing
+        let bodyJson ← serialize proof annotateProofs compactRing retainResult
         let fields := #[text "l", binderId var, binderName name, domainJson, bodyJson,
           binderKind info, ← roleFromType domain, ← roleFromType (← inferType e)]
         -- A branch may prove P(k) in a definitionally different form, for example
@@ -146,19 +156,24 @@ private partial def serialize (expression : Expr) (annotateProofs : Bool)
           binderKind info, ← roleFromType domain, ← roleFromType (← inferType e)]
     | .letE name domain value body _ => do
       let domainJson ← serialize domain false
-      let valueJson ← serialize value annotateProofs compactRing
+      let valueJson ← serialize value annotateProofs compactRing retainResult
       withLetDecl name domain value fun var => do
-        let bodyJson ← serialize (body.instantiate1 var) annotateProofs compactRing
+        let bodyJson ← serialize (body.instantiate1 var) annotateProofs compactRing retainResult
         return Json.arr #[text "t", binderId var, binderName name, domainJson, valueJson, bodyJson,
           ← roleFromType (← inferType e)]
     | .app .. => do
       let head := e.getAppFn
-      let fn ← if head.isConst || head.isFVar then namedHead head e else serialize head false
-      let args ← e.getAppArgs.mapM fun arg => serialize arg annotateProofs compactRing
+      let fn ← if head.isConst || head.isFVar then do
+          let (fields, result) ← applicationHead head e retainResult
+          let some result := result | pure (Json.arr fields)
+          let checkedType ← serialize result false
+          pure (Json.arr (fields.push (Json.arr #[text "resultType", checkedType])))
+        else serialize head false compactRing ((annotateProofs || retainResult) && head.isLambda)
+      let args ← e.getAppArgs.mapM fun arg => serialize arg annotateProofs compactRing retainResult
       pure <| Json.arr (#[text "a", fn] ++ args)
     | .lit (.natVal n) => pure <| Json.arr #[text "n", text (toString n)]
     | .sort level => pure <| Json.arr #[text "s", text (toString level)]
-    | .mdata _ body => serialize body annotateProofs compactRing
+    | .mdata _ body => serialize body annotateProofs compactRing retainResult
     | .proj structureName i value =>
       return Json.arr #[text "proj", text structureName.toString, text (toString i),
         ← serialize value false, ← roleFromType (← inferType e)]
@@ -1036,13 +1051,28 @@ private def exportSource (fileName : String) (requests : List String) : IO Json 
   let .arr entries := doc | throw <| IO.userError "Invalid document"
   return Json.arr <| (entries.set! 5 (← collectTraces st names examples)).set! 8 sections
 
+private def writeDocument (stream : IO.FS.Stream) (document : Json) : IO Unit := do
+  let .arr fields := document | throw <| IO.userError "Invalid document"
+  stream.putStr "["
+  for field in [:fields.size] do
+    if field != 0 then stream.putStr ","
+    let .arr rows := fields[field]! | throw <| IO.userError "Invalid document field"
+    stream.putStr "["
+    -- Compress each record on its own. Rendering one complete JSON string lets
+    -- the export tree and a second, document-sized byte buffer coexist.
+    for row in [:rows.size] do
+      if row != 0 then stream.putStr ","
+      stream.putStr rows[row]!.compress
+    stream.putStr "]"
+  stream.putStr "]\n"
+
 def run (output input : String) (names : List String) : IO Unit := do
   initSearchPath (← getBuildDir)
   let document ← if input.endsWith ".lean" then exportSource input names else exportModules input names
   if output == "-" then
-    IO.println document.compress
+    writeDocument (← IO.getStdout) document
   else
-    IO.FS.writeFile output (document.compress ++ "\n")
+    IO.FS.withFile output .write fun handle => writeDocument (IO.FS.Stream.ofHandle handle) document
 
 end Adapter
 

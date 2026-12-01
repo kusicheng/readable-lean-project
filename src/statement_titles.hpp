@@ -77,7 +77,7 @@ inline std::string sequenceTitle(const Node& equality) {
     if (head(equality.at(2))!="Nat") return {};
     const bool uniform = titleApplication(lhs,"Nat.uniformBell",2);
     const bool multiset = titleApplication(lhs,"Multiset.bell",1);
-    if ((uniform || multiset || !lhs.mathSymbol.empty()) &&
+    if ((uniform || multiset || !lhs.mathSymbol().empty()) &&
         naturalOperation(rhs,"HDiv.hDiv","instHDiv","Nat.instDiv") && head(argument(rhs,1))=="Nat.factorial")
         return uniform ? "Factorial quotient for uniform Bell numbers" :
                multiset ? "Factorial quotient for prescribed block sizes" : "A factorial quotient";
@@ -89,7 +89,7 @@ inline std::string sequenceTitle(const Node& equality) {
             if (titleApplication(factor,"Multiset.bell",1)) return "Factorial product for prescribed block sizes";
         }
     }
-    if (!lhs.is("a") || lhs.children.size()!=4 || (!uniform && lhs.mathSymbol.empty())) return {};
+    if (!lhs.is("a") || lhs.children.size()!=4 || (!uniform && lhs.mathSymbol().empty())) return {};
     const auto& first = lhs.at(2);
     const auto& second = lhs.at(3);
     if (naturalNumber(rhs,"1")) {

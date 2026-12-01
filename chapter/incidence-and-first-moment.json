@@ -1,0 +1,5 @@
+{
+  "format": "paper",
+  "title": "Incidence counts and the first-moment method",
+  "imports": ["incidence580.json", "firstmoment580.json"]
+}

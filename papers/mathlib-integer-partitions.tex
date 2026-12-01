@@ -125,30 +125,12 @@ Let \(n\) be a natural number. Let \(x\) be an element of \(\operatorname{Partit
 \end{theorem}
 
 \begin{proof}
-Consider the following case.
+Forward implication.
 \begin{proofstep}
 Assume \(x = y\).
-Use the hypothesis \(x = y\).
-For the required implication, argue as follows.
-\begin{proofstep}
-Assume \(y = x\).
-For the required implication, argue as follows.
-\begin{proofstep}
-Assume \(x = x\).
-Assume \(\text{the proof of }\left(x = x\right)\text{ agrees under transport with the proof of }\left(x = x\right)\).
-By definition, we obtain \(\operatorname{parts}\left(x\right) = \operatorname{parts}\left(x\right)\).
+Applying the same function to both sides of \(x = y\) gives \(\operatorname{parts}\left(x\right) = \operatorname{parts}\left(y\right)\).
 \end{proofstep}
-Use the hypothesis \(y = x\).
-Reversing the equality, we obtain \(x = y\).
-Use the hypothesis \(x = y\).
-Substituting equals, we obtain \(\text{the proof of }(x = y)\text{ agrees under transport with the proof of }(x = x) \implies \operatorname{parts}(x) = \operatorname{parts}(y)\).
-\end{proofstep}
-By definition, we obtain \(y = y\).
-Use the hypothesis \(x = y\).
-By reflexivity, we obtain \(\text{the proof of }\left(x = y\right)\text{ agrees under transport with the proof of }\left(x = y\right)\).
-Substituting equals, we obtain \(\operatorname{parts}\left(x\right) = \operatorname{parts}\left(y\right)\).
-\end{proofstep}
-Consider the following case.
+Reverse implication.
 \begin{proofstep}
 Assume \(\operatorname{parts}\left(x\right) = \operatorname{parts}\left(y\right)\).
 By \paperlink{theorem:1}{Lemma~\ref{theorem:1}}, we obtain \(x = y\).

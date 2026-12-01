@@ -65,7 +65,7 @@ std::string declarationTitle(const std::string& name);
 std::string prerequisiteLabel(const std::string& name);
 std::string documentedTitle(const std::string& doc);
 std::string prerequisiteReference(const Node& libraryEntry);
-std::string wrapPaperMath(std::string text);
+void writeWrappedPaperMath(std::ostream& output, const std::string& text);
 bool containsConstant(const Node& expression, const std::string& symbol);
 void applyChapterSymbols(Node& checked, const Chapter& chapter);
 std::string escapeLatex(const std::string& prose);

@@ -282,7 +282,13 @@ void reduceForDisplay(Node& node, unsigned& remaining) {
 }
 
 std::optional<std::string> formula(const Node& expr, const Context& ctx) {
-    auto text = checkedFormula(expr,ctx.names);
+    std::optional<std::string> text;
+    if (auto applied = betaContract(term(expr))) {
+        unsigned remaining = 32;
+        reduceForDisplay(*applied,remaining);
+        text = checkedFormula(*applied,ctx.names);
+    }
+    if (!text) text = checkedFormula(expr,ctx.names);
     if (!text) {
         auto reduced = expr;
         unsigned remaining = 200;
@@ -319,6 +325,31 @@ bool sameKernelTerm(const Node& a, const Node& b, const Names& bound = {}) {
     for (std::size_t i=1; i<l.children.size(); ++i)
         if (!sameKernelTerm(l.at(i),r.at(i),bound)) return false;
     return true;
+}
+
+// The kernel expression for directed adjacency can use the structure field
+// directly. Compare the same graph and ordered endpoints in both encodings.
+bool sameProposition(const Node& first, const Node& second) {
+    if (sameKernelTerm(first,second)) return true;
+    const auto match = [](const Node& named, const Node& projected) {
+        const auto& call = term(projected);
+        if (!record_equality::call(named,"Digraph.Adj",4) || !call.is("a") ||
+            call.children.size()!=4) return false;
+        const auto& field = term(call.at(1));
+        const auto& graph = term(named.at(3));
+        if ((record_equality::call(graph,"Top.top",2) || record_equality::call(graph,"Bot.bot",2)) &&
+            (!record_equality::call(graph.at(2),"Digraph",1) ||
+             !sameKernelTerm(named.at(2),graph.at(2).at(2)))) return false;
+        return field.is("proj") && field.children.size()==5 && field.at(1).atom=="Digraph" &&
+               field.at(2).atom=="0" && attribute(field,4)=="value" &&
+               sameKernelTerm(named.at(3),field.at(3)) &&
+               sameKernelTerm(named.at(4),call.at(2)) && sameKernelTerm(named.at(5),call.at(3));
+    };
+    return match(term(first),term(second)) || match(term(second),term(first));
+}
+
+bool propositionType(const Node& type) {
+    return type.is("s") && type.at(1).atom=="0";
 }
 
 // The motive of a recursor gives its result type even when a proof occurs in
@@ -575,6 +606,14 @@ private:
         return instantiate(motive,call);
     }
 
+    static std::optional<Node> specializeForall(const Node& binder,const Node& value) {
+        Node call;
+        call.array = true;
+        call.children = {binder.at(0),binder,value};
+        call.children[0].atom = "a";
+        return instantiate(binder,call,true);
+    }
+
     static bool recordEqualityCase(const Node& elimination, const Node& conclusion) {
         const auto& motive = term(elimination.at(4));
         if (!motive.is("l") || !term(motive.at(4)).is("l")) return false;
@@ -753,14 +792,7 @@ private:
                 [](const Node& a,const Node& b) { return sameKernelTerm(a,b); },
                 recordEqualityCase,recordTransportArguments)) {
             record_equality::IndexedEvidence evidence(spec,signatures_,
-                [](const Node& a,const Node& b) { return sameKernelTerm(a,b); },betaContract,
-                [](const Node& binder,const Node& value) {
-                    Node app;
-                    app.array=true;
-                    app.children={binder.at(0),binder,value};
-                    app.children[0].atom="a";
-                    return instantiate(binder,app,true);
-                });
+                [](const Node& a,const Node& b) { return sameKernelTerm(a,b); },betaContract,specializeForall);
             const auto index=evidence.check(*branch,first->object,locals,equalityIds);
             if (!index) return false;
             // Express the checked index equation using projections of the
@@ -808,7 +840,8 @@ private:
                     {"left_inv","Left inverse"}, {"right_inv","Right inverse"}};
                 const auto& key = fields[i-start].atom;
                 const auto label = labels.find(key);
-                const auto title = label == labels.end() ? declarationTitle(key) : label->second;
+                const auto title = key=="exists_pair_ne" && record_equality::call(raw.at(2),"Digraph",1)
+                    ? "Distinct witnesses" : label == labels.end() ? declarationTitle(key) : label->second;
                 prose_ << "\\par\\smallskip\\noindent\\emph{" << escapeLatex(title) << ".}\\enspace\n";
             }
             if (!derive(raw.at(i),&*domain,ctx,true)) return false;
@@ -1574,6 +1607,55 @@ private:
         return nullptr;
     }
 
+    // A cases proof sometimes expands the congruence of one function into
+    // several transports of equality proofs. Check the actual transport
+    // before presenting the single mathematical step.
+    std::optional<std::string> transportCongruence(const Node& expr,const Node& expected,
+                                                  const Context& ctx) const {
+        if (!expr.is("p")) return {};
+        const auto& target = expr.at(1);
+        if (!record_equality::call(target,"Eq",3) ||
+            (!sameKernelTerm(expected,target) && !sameKernelTerm(expected,target,ctx.statementToProofBinders)))
+            return {};
+        const auto& transport = term(expr);
+        const auto rule = head(transport);
+        const bool cases = rule=="Eq.casesOn";
+        if ((!cases && rule!="Eq.ndrec") || !transport.is("a") ||
+            transport.children.size()<8) return {};
+        const auto& major = transport.at(cases ? 6 : 7);
+        if (!major.is("v")) return {};
+        const auto& id = major.at(1).atom;
+        const auto premise = ctx.hypothesisTypes.find(id);
+        const auto prose = ctx.assumptions.find(id);
+        if (premise==ctx.hypothesisTypes.end() || prose==ctx.assumptions.end()) return {};
+        const auto& equality = *premise->second;
+        if (!record_equality::call(equality,"Eq",3) ||
+            !sameKernelTerm(equality.at(2),transport.at(2)) ||
+            !sameKernelTerm(equality.at(3),transport.at(3)) ||
+            !sameKernelTerm(equality.at(4),transport.at(cases ? 5 : 6))) return {};
+
+        if (!sameFunctionOf(target.at(3),target.at(4),equality.at(3),equality.at(4))) return {};
+
+        if (!record_equality::IndexedEvidence::verifyLocalTransport(expr,target,{{id,&equality}},signatures_,
+                [](const Node& a,const Node& b) { return sameKernelTerm(a,b); },betaContract,specializeForall))
+            return {};
+        return prose->second;
+    }
+
+    static bool sameFunctionOf(const Node& left,const Node& right,const Node& a,const Node& b) {
+        if (left.is("proj") && right.is("proj") && left.children.size()==5 && right.children.size()==5)
+            return attribute(left,4)=="value" && attribute(right,4)=="value" &&
+                   left.at(1).atom==right.at(1).atom && left.at(2).atom==right.at(2).atom &&
+                   sameKernelTerm(left.at(3),a) && sameKernelTerm(right.at(3),b);
+        if (!left.is("a") || !right.is("a") || left.children.size()<3 ||
+            left.children.size()!=right.children.size() ||
+            !sameKernelTerm(argument(left,0),a) || !sameKernelTerm(argument(right,0),b)) return false;
+        for (std::size_t i=1; i+1<left.children.size(); ++i)
+            if (!sameKernelTerm(left.at(i),right.at(i))) return false;
+        std::vector<const Node*> proofs;
+        return proofArguments(left,proofs) && proofs.empty() && proofArguments(right,proofs) && proofs.empty();
+    }
+
     // Proof terms have no mathematical value notation. An equality between
     // them can still be stated when both inhabitants prove the same proposition.
     std::optional<std::string> proofIdentity(const Node& expr, const Context& ctx) const {
@@ -1931,6 +2013,131 @@ private:
             if (!rewriteEvidence(*certificate,ctx,evidence)) return false;
             finishRewrite(prose_,evidence,identity,false);
         }
+        return true;
+    }
+
+    // Recover the two actual truth values from the congruence certificate.
+    // Private helper names are irrelevant. Their instantiated proof must
+    // establish the annotated comparison with True or False.
+    std::optional<std::string> truthPremise(const Node& proof, const Node& proposition,
+                                            const Node& value, const Context& ctx) {
+        const auto* type = evidenceType(proof,ctx);
+        if (!type || !record_equality::call(*type,"Eq",3) || !propositionType(type->at(2)) ||
+            !sameProposition(proposition,type->at(3)) || !sameKernelTerm(value,type->at(4))) return {};
+        const auto& call = term(proof);
+        const auto name = head(call);
+        if (helpers_.count(name)) {
+            std::optional<std::string> source;
+            if (!useHelper(name,call,[&](const Node& expanded) {
+                source = truthPremise(expanded,proposition,value,ctx);
+                return source.has_value();
+            })) return {};
+            return source;
+        }
+        const bool holds = head(value)=="True";
+        const bool explicitProof = holds && record_equality::call(call,"eq_true",2);
+        const bool equivalence = record_equality::call(call,"propext",3);
+        if ((!explicitProof && !equivalence) || !sameProposition(proposition,call.at(2)) ||
+            (equivalence && !sameKernelTerm(value,call.at(3)))) return {};
+        const auto& premise = argument(call,0);
+        const auto signature = signatures_.find(head(premise));
+        if (signature==signatures_.end()) return {};
+        const auto actual = instantiate(*signature->second,term(premise),true);
+        if (!actual || (explicitProof && !sameProposition(proposition,*actual)) ||
+            (equivalence && (!record_equality::call(*actual,"Iff",2) ||
+             !sameProposition(proposition,actual->at(2)) || !sameKernelTerm(value,actual->at(3))))) return {};
+        std::vector<const Node*> required;
+        if (!proofArguments(term(premise),required) || !required.empty()) return {};
+        return citation(head(premise));
+    }
+
+    std::optional<bool> compareTruthValues(const Node& claim, const Node& cert, const Context& ctx) {
+        if (!record_equality::call(claim,"Ne",3) || !propositionType(claim.at(2))) return {};
+        const auto& trans = term(cert);
+        if (!record_equality::call(trans,"Eq.trans",6) || !propositionType(trans.at(2))) return {};
+        const auto& reduced = term(trans.at(4));
+        if (!record_equality::call(reduced,"Ne",3) || !propositionType(reduced.at(2)) ||
+            head(reduced.at(3))!="False" || head(reduced.at(4))!="True") return {};
+        const auto& congruence = term(trans.at(6));
+        if (!record_equality::call(congruence,"congr",8)) return {};
+        const auto& first = term(congruence.at(8));
+        if (!record_equality::call(first,"congrArg",6)) return {};
+        const auto valid = [&] {
+            const auto& from = term(trans.at(3));
+            const auto& function = term(congruence.at(4));
+            const auto& reducedFunction = term(congruence.at(5));
+            const auto& reducer = term(first.at(6));
+            const auto& functionType = term(first.at(3));
+            return sameKernelTerm(reduced.at(4),trans.at(5)) &&
+                record_equality::call(from,"Ne",3) && propositionType(from.at(2)) &&
+                sameProposition(claim.at(3),from.at(3)) && sameProposition(claim.at(4),from.at(4)) &&
+                propositionType(congruence.at(2)) && propositionType(congruence.at(3)) &&
+                record_equality::call(function,"Ne",2) && record_equality::call(reducedFunction,"Ne",2) &&
+                record_equality::call(reducer,"Ne",1) && propositionType(reducer.at(2)) &&
+                propositionType(function.at(2)) && propositionType(reducedFunction.at(2)) &&
+                propositionType(first.at(2)) && functionType.is("q") &&
+                propositionType(functionType.at(3)) && propositionType(functionType.at(4)) &&
+                sameProposition(claim.at(3),function.at(3)) &&
+                sameProposition(claim.at(3),first.at(4)) && sameProposition(claim.at(4),congruence.at(6)) &&
+                sameKernelTerm(reduced.at(3),reducedFunction.at(3)) && sameKernelTerm(reduced.at(3),first.at(5)) &&
+                sameKernelTerm(reduced.at(4),congruence.at(7));
+        };
+        if (!valid()) return fail("unmatched arguments of the truth-value comparison");
+        auto left = truthPremise(first.at(7),claim.at(3),reduced.at(3),ctx);
+        auto right = truthPremise(congruence.at(9),claim.at(4),reduced.at(4),ctx);
+        auto no = formula(claim.at(3),ctx), yes = formula(claim.at(4),ctx);
+        if (!left || !right || !no || !yes) return fail("unverified truth values for the two propositions");
+        // The final equality establishes the same elementary inequality of
+        // distinct truth values. Check that the original derivation is present.
+        const auto& conclusion = term(trans.at(7));
+        if (!record_equality::call(conclusion,"Eq.trans",6) ||
+            !record_equality::call(conclusion.at(3),"Not",1) ||
+            !record_equality::call(conclusion.at(3).at(2),"Eq",3) ||
+            !sameKernelTerm(conclusion.at(3).at(2).at(3),reduced.at(3)) ||
+            !sameKernelTerm(conclusion.at(3).at(2).at(4),reduced.at(4)) ||
+            !sameKernelTerm(conclusion.at(5),reduced.at(4)))
+            return fail("missing proof that false and true differ");
+        RewriteReasons certificate;
+        const auto usedBefore = used;
+        std::ostringstream discarded;
+        discarded.swap(prose_);
+        const bool checked = rewriteEvidence(trans.at(7),ctx,certificate);
+        discarded.swap(prose_);
+        used = usedBefore;
+        if (!checked) return false;
+        prose_ << "By " << *left << ", the proposition " << *no << " is false. By " << *right
+               << ", the proposition " << *yes << " is true. Thus the propositions differ.\n";
+        return true;
+    }
+
+    std::optional<bool> differentFunctionValues(const Node& app, const Node& target, const Context& ctx,
+                                                const std::string& goal) {
+        if (!record_equality::call(app,"ne_of_apply_ne",6) || !propositionType(app.at(3)) ||
+            !record_equality::call(app.at(2),"Digraph",1)) return {};
+        const auto& map = term(app.at(4));
+        if (!map.is("l")) return {};
+        const auto a = applyMotive(map,app.at(5)), b = applyMotive(map,app.at(6));
+        const auto* output = evidenceType(app.at(7),ctx);
+        const auto matches = [&](const Node& requested, const Node& actual) {
+            return sameKernelTerm(requested,actual) ||
+                   sameKernelTerm(requested,actual,ctx.statementToProofBinders);
+        };
+        if (!a || !b || !output || !record_equality::call(*output,"Ne",3) ||
+            !propositionType(output->at(2)) || !sameProposition(*a,output->at(3)) ||
+            !sameProposition(*b,output->at(4)) || !sameKernelTerm(map.at(3),app.at(2)) ||
+            !record_equality::call(target,"Ne",3) || !matches(target.at(2),app.at(2)) ||
+            !matches(target.at(3),app.at(5)) || !matches(target.at(4),app.at(6)))
+            return fail("unmatched propositions in the function comparison");
+        std::optional<bool> compared;
+        const auto& proof = term(app.at(7));
+        if (record_equality::call(proof,"of_eq_true",2)) {
+            if (!sameKernelTerm(proof.at(2),*output)) return fail("unmatched proposition proved equal to true");
+            if (compact_) compared = compareTruthValues(proof.at(2),proof.at(3),ctx);
+        }
+        if (compared ? !*compared : !derive(app.at(7),output,ctx,true)) return false;
+        const auto test = formula(map,ctx);
+        if (!test) return fail("unrendered function for an inequality");
+        prose_ << "Equal inputs give equal results under " << *test << ". The results differ, so " << goal << ".\n";
         return true;
     }
 
@@ -2321,6 +2528,11 @@ private:
             if (!inferredType) inferredType = logicalConclusion(raw,name);
             if (inferredType) expected = &*inferredType;
         }
+        // Lean unfolds defined predicates such as Monotone to consume the
+        // final arguments. Use the result it checked when inference stops.
+        if (!expected && raw.is("a") && fn.children.size() > 5 &&
+            fn.at(5).is("resultType") && fn.at(5).children.size() == 2)
+            expected = &fn.at(5).at(1);
         auto goal = expected ? formula(*expected,ctx) : std::nullopt;
         if (!goal && expected) goal=proofIdentity(*expected,ctx);
         if (!goal && (name == "HEq.refl" || name == "HEq.rfl") && raw.children.size() == 4) {
@@ -2334,6 +2546,11 @@ private:
                 goal = *val + " heterogeneously equal to itself";
         }
         if (!goal) return fail("unrendered conclusion of " + name);
+        if (compact_ && expected)
+            if (const auto equality=transportCongruence(expr,*expected,ctx)) {
+                prose_ << "Applying the same function to both sides of " << *equality << " gives " << *goal << ".\n";
+                return true;
+            }
         if (compact_ && name=="id" && raw.children.size()==4) {
             std::vector<const Node*> arguments;
             if (proofArguments(raw,arguments) && arguments.size()==1 && arguments.front()==&raw.at(3)) {
@@ -2373,6 +2590,9 @@ private:
                 return true;
             }
         }
+        if (expected)
+            if (auto distinct=differentFunctionValues(raw,*expected,ctx,*goal))
+                return *distinct;
         if (compact_ && name == "of_eq_true" && raw.is("a"))
             return simplify(argument(raw,0), nullptr, nullptr, *goal, ctx);
         const bool transport = (name == "Eq.mp" || name == "Eq.mpr") && raw.children.size() == 6;
@@ -2532,6 +2752,9 @@ private:
             const bool twoBounds = name=="le_antisymm" && library_.count(name) && raw.children.size()==8 &&
                 premises==std::vector<const Node*>{&raw.at(6),&raw.at(7)} &&
                 !term(raw.at(6)).is("v") && !term(raw.at(7)).is("v");
+            const bool congruenceDirections = compact_ && name=="Iff.intro" && raw.children.size()==6 &&
+                record_equality::call(raw.at(2),"Eq",3) && record_equality::call(raw.at(3),"Eq",3) &&
+                sameFunctionOf(raw.at(3).at(3),raw.at(3).at(4),raw.at(2).at(3),raw.at(2).at(4));
             for (const auto* premise : premises) {
                 const auto& child = *premise;
                 const auto& value = term(child);
@@ -2545,6 +2768,9 @@ private:
                                      (premise == &raw.at(4) || premise == &raw.at(5));
                 if (natCase) prose_ << (premise == &raw.at(4) ? "In the zero case,\n" :
                     "In the successor case,\n") << "\\begin{proofstep}\n";
+                else if (subproof && congruenceDirections)
+                    prose_ << (premise == &raw.at(4) ? "Forward implication.\n" : "Reverse implication.\n")
+                           << "\\begin{proofstep}\n";
                 else if (subproof) prose_ << (unpack ? "Take the witnesses from the preceding result.\n" :
                     branches ? "Consider the following case.\n" :
                     "For the required implication, argue as follows.\n") << "\\begin{proofstep}\n";

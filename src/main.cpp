@@ -1,12 +1,16 @@
 #include "narration.hpp"
+#include "proof_graph.hpp"
 
 #include <charconv>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace {
 constexpr char usage[] =
@@ -18,10 +22,46 @@ constexpr char usage[] =
     "  --outline            Reproduce the original numbered-step outline.\n"
     "  --chapter FILE       Use the sections and selections in a JSON layout.\n"
     "  --list-chapter FILE  Print the declarations selected by a layout.\n"
+    "  --graph FILE         Write the checked proof dependency graph as JSON.\n"
+    "  --prune              Keep proofs that support focused or chapter main results.\n"
+    "  --no-prune           Keep every exported proof, including when --focus is set.\n"
+    "  --focus NAME         Keep this result and its dependencies (repeatable).\n"
+    "  --controlled-english  Apply the project's proof prose dictionary.\n"
+    "  --abstract-file FILE  Use a reviewed plain-English paper abstract.\n"
     "  --threshold N        Set the display threshold for a formula (default 5).\n"
     "  --proof-budget N     Set the detail budget in paper mode (default 24).\n"
     "  --proof-weights KEY=N,...  Override weights for hypothesis, application,\n"
     "                             rewrite, binding, branch, or certificate.\n";
+
+bool samePath(const std::filesystem::path& left, const std::filesystem::path& right) {
+    std::error_code ignored;
+    return std::filesystem::equivalent(left, right, ignored) ||
+           std::filesystem::weakly_canonical(std::filesystem::absolute(left)) ==
+               std::filesystem::weakly_canonical(std::filesystem::absolute(right));
+}
+
+std::string readAbstract(const std::filesystem::path& path) {
+    constexpr std::size_t maxSize = 16384;
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::runtime_error("Cannot read the abstract file");
+    std::string prose(maxSize + 1, '\0');
+    input.read(prose.data(), static_cast<std::streamsize>(prose.size()));
+    const auto length = static_cast<std::size_t>(input.gcount());
+    if (input.bad()) throw std::runtime_error("Cannot read the abstract file");
+    if (length > maxSize) throw std::runtime_error("The abstract file exceeds 16 KiB");
+    prose.resize(length);
+    if (prose.compare(0, 3, "\xef\xbb\xbf") == 0) prose.erase(0, 3);
+    std::string normalized;
+    for (const unsigned char c : prose) {
+        if (c == '\r') continue;
+        if ((c < 32 && c != '\n' && c != '\t') || c == 127)
+            throw std::runtime_error("The abstract file must be plain text");
+        normalized += static_cast<char>(c);
+    }
+    const auto first = normalized.find_first_not_of(" \t\n");
+    if (first == std::string::npos) throw std::runtime_error("The abstract file is empty");
+    return normalized.substr(first, normalized.find_last_not_of(" \t\n") - first + 1);
+}
 }
 
 int main(int argc, char* argv[]) {
@@ -42,15 +82,29 @@ int main(int argc, char* argv[]) {
         }
         std::size_t threshold = 5;
         std::optional<proof::Chapter> chapter;
+        std::optional<std::string> chapterFile;
         std::optional<std::string> paperTitle;
+        std::optional<std::string> graphFile;
+        std::optional<std::string> abstractFile;
+        std::vector<std::string> roots;
         std::optional<std::size_t> proofBudget;
         std::optional<proof::ProofWeights> proofWeights;
         bool thresholdSpecified = false;
         bool outline = false;
+        std::optional<bool> pruning;
+        bool controlledEnglish = false;
         for (int i = 3; i < argc; ++i) {
             const std::string option = argv[i];
             if (option == "--outline" && !outline && !chapter && !paperTitle) {
                 outline = true;
+                continue;
+            }
+            if (option == "--prune" || option == "--no-prune") {
+                pruning = option == "--prune";
+                continue;
+            }
+            if (option == "--controlled-english" && !controlledEnglish) {
+                controlledEnglish = true;
                 continue;
             }
             if (i + 1 >= argc) throw std::runtime_error("Missing argument or conflicting option: " + option);
@@ -67,16 +121,55 @@ int main(int argc, char* argv[]) {
                 proofWeights = proof::parseProofWeights(value);
             } else if (option == "--chapter" && !outline && !chapter && !paperTitle) {
                 chapter = proof::readChapter(value);
+                chapterFile = value;
             } else if (option == "--paper" && !outline && !chapter && !paperTitle) {
                 paperTitle = value;
+            } else if (option == "--graph" && !graphFile) {
+                graphFile = value;
+            } else if (option == "--abstract-file" && !abstractFile) {
+                abstractFile = value;
+            } else if (option == "--focus") {
+                roots.push_back(value);
             } else {
                 throw std::runtime_error("Unknown or repeated option " + option);
             }
         }
+        const auto inputPath = [&](const auto& path) {
+            return samePath(path, argv[1]) || (chapterFile && samePath(path, *chapterFile)) ||
+                   (abstractFile && samePath(path, *abstractFile));
+        };
+        if (inputPath(argv[2]))
+            throw std::runtime_error("The LaTeX output must be separate from the input files");
+        if (graphFile && (inputPath(*graphFile) || samePath(*graphFile, argv[2])))
+            throw std::runtime_error("The proof graph needs its own output file");
+        const bool prune = pruning.value_or(!roots.empty());
+        if (prune && roots.empty() && chapter)
+            for (const auto& section : chapter->sections)
+                if (!section.main.empty()) roots.push_back(section.main);
+        if (prune && roots.empty())
+            throw std::runtime_error("Pruning requires a chapter main result or --focus NAME");
+
         std::ifstream input(argv[1], std::ios::binary);
         if (!input) throw std::runtime_error("Cannot read the adapter input");
         auto checked = proof::readJson(input);
+        input.close();
+        std::optional<proof::ProofGraph> graph;
+        std::set<std::string> kept;
+        if (graphFile || prune) {
+            graph.emplace(checked);
+            kept = graph->reachable(roots);
+            if (prune) {
+                proof::pruneProofs(checked, chapter ? &*chapter : nullptr, kept);
+                std::cerr << "Proof graph keeps " << kept.size() << '/' << graph->size() << " results\n";
+            } else if (!roots.empty()) kept = graph->reachable({});
+        }
         if (!chapter && !outline) chapter = proof::automaticPaper(checked, paperTitle.value_or("Mathematical proofs"));
+        if ((abstractFile || controlledEnglish) && (!chapter || !chapter->paper))
+            throw std::runtime_error("The abstract file and controlled English options require a paper");
+        if (abstractFile) {
+            if (!chapter->introduction.empty()) throw std::runtime_error("The chapter already has an abstract");
+            chapter->introduction = readAbstract(*abstractFile);
+        }
         if (proofBudget || proofWeights) {
             if (!chapter || !chapter->paper) throw std::runtime_error("Proof detail controls require a paper");
             if (proofBudget) chapter->proofBudget = *proofBudget;
@@ -89,13 +182,21 @@ int main(int argc, char* argv[]) {
         }
         std::ostringstream document;
         const auto result = proof::writeDocument(checked, document, std::cerr, threshold,
-                                                 chapter ? &*chapter : nullptr);
+                                                 chapter ? &*chapter : nullptr, controlledEnglish);
         // Binary mode keeps line endings identical on Windows and Unix.
         std::ofstream output(argv[2], std::ios::binary | std::ios::trunc);
         if (!output) throw std::runtime_error("Cannot open the LaTeX output");
-        output << (chapter && chapter->paper ? proof::wrapPaperMath(document.str()) : document.str());
+        if (chapter && chapter->paper) proof::writeWrappedPaperMath(output, document.str());
+        else output << document.str();
         output.close();
         if (!output) throw std::runtime_error("Cannot write the LaTeX output");
+        if (graphFile) {
+            std::ofstream graphOutput(*graphFile, std::ios::binary);
+            if (!graphOutput) throw std::runtime_error("Cannot open the proof graph output");
+            graph->write(graphOutput, roots, kept);
+            graphOutput.close();
+            if (!graphOutput) throw std::runtime_error("Cannot write the proof graph output");
+        }
         std::cerr << result.theorems - result.incomplete << '/' << result.theorems
                   << " proofs complete\n";
         if (result.alternates > 0)

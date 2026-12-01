@@ -2,6 +2,7 @@
 
 #include <iosfwd>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -9,18 +10,37 @@
 namespace proof {
 
 struct Node {
+    using Members = std::map<std::string, Node>;
+    struct Presentation {
+        std::string symbol;
+        std::string name;
+    };
+
     std::string atom;
     std::vector<Node> children;
     bool array = false;
-    std::map<std::string, Node> object;
     bool isObject = false;
-    std::string mathSymbol{};
-    std::string checkedName{};
+
+    Node() = default;
+    Node(const Node& other);
+    Node& operator=(const Node& other);
+    Node(Node&&) noexcept = default;
+    Node& operator=(Node&&) noexcept = default;
 
     const Node& at(std::size_t index) const;
     const Node* lookup(const std::string& key) const;
     bool is(const char* tag) const;
     bool isString() const { return !array && !isObject; }
+    const Members& members() const;
+    Members& members();
+    const std::string& mathSymbol() const;
+    const std::string& checkedName() const;
+    void setMathSymbol(std::string symbol);
+    void setPresentation(std::shared_ptr<const Presentation> presentation);
+
+private:
+    std::unique_ptr<Members> object_;
+    std::shared_ptr<const Presentation> presentation_;
 };
 
 Node readJson(std::istream& input);

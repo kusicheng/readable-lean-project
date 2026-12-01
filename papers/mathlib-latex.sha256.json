@@ -1,0 +1,17 @@
+{
+  "mathlib-bell": "66c4de67924c913fcdb43937952a622dbb0aa4fe3ffa761432e480a880c2c619",
+  "mathlib-catalan": "7e5671691c07063581ae4aef84c142373ccc5916074808db7e16f6f9e5e9b64e",
+  "mathlib-degree-sum": "1423df56cad5083e6fa3ae92513f262f4dfa544568d1296855043023ed6f1075",
+  "mathlib-derangements": "f7c1290fc8e608fab92a2f1a37ddfaa1ac7831bbe4ef55074ccd8ab138967584",
+  "mathlib-double-counting": "812a70ad29cac2c594fea4b5812430b947c43577c1b2471a91a1937f6aa59671",
+  "mathlib-dyck-words": "bc297a1ee46ebd7f986727ecc43397379db0525bbc537fde74e4d03282bfe91e",
+  "mathlib-finset-card": "2dea4075cf7efc532b541fb3974d75933495b4d55461c9b199d495199140b7d3",
+  "mathlib-hall": "1b67e5606171cb6f837b19b0e50c89cf67ae398c23b064767f0a5acf0ea03e61",
+  "mathlib-inclusion-exclusion": "eb11375dfbbb3c5e45212a562ae1e32317685bf19adc4e843fd5faee5a05c8bf",
+  "mathlib-intersecting": "368d14250bac0a79807f2dd8794ded23a27cf5539ff83838a8448b6f860142f1",
+  "mathlib-lym": "4ba4cfa3b4b30a227a9b360d307bc3c5ed038fea1ad50ab126655bd7080bc64c",
+  "mathlib-matching": "8f2a10a04e309efe6f22fb7412b0c8e874b1b98b28a917b64273e53ffedf2a4b",
+  "mathlib-pigeonhole": "bb6be7916728f441a32cfe8e9614040efd035edd7d11f731fece2f3efeae92b6",
+  "mathlib-powerset": "5d4ec2de74213d4d1caec8da1744c75f64555512a2f16445921e6bb9c76d555b",
+  "mathlib-turan": "6ea5b9970c6d4f819458c9b6f226c1521c4175bf9c493d42778dea3aacdd9569"
+}
