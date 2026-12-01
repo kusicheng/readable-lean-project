@@ -73,4 +73,4 @@ For selections defined in several modules, build them with Lake and pass their c
 - Keep a selected result and its supporting results in the same section or put the supporting results in earlier sections. The compiler orders proofs within each section so dependencies come first. References to selected proofs in later sections produce an error.
 - Each selected theorem belongs to one section. A repeated theorem from distinct layouts, a metadata conflict, a missing file or an import cycle produces an error. A `sections` entry can also be a relative path to a JSON file containing one section object.
 
-[Example with symbols and prerequisite titles](../chapter/firstmoment580.json) · [Chapter import verification](../tests/verify_chapter_imports.py)
+[Example with symbols and prerequisite titles](../chapter/firstmoment580.json) · [Chapter import verification](../tests/document/verify_chapter_imports.py)

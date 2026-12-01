@@ -43,4 +43,4 @@ For the focused example, `roots` lists the chosen Lean names, `proofs` maps each
 
 The graph captures checked references even when a proof sentence compresses them. Result names, dependency lists and removed names appear in lexical order. With pruning disabled, `proofs` includes the whole export and `removed` is empty.
 
-[C++ implementation](../src/proof_graph.cpp) · [Verification](../tests/verify_proof_graph.py) · [Measured graph cost](evaluation.md#memory-and-dependency-graph-cost)
+[C++ implementation](../src/document/proof_graph.cpp) · [Verification](../tests/document/verify_proof_graph.py) · [Measured graph cost](evaluation.md#memory-and-dependency-graph-cost)

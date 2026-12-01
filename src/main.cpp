@@ -1,5 +1,5 @@
-#include "narration.hpp"
-#include "proof_graph.hpp"
+#include "narration/narration.hpp"
+#include "document/proof_graph.hpp"
 
 #include <charconv>
 #include <filesystem>

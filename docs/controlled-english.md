@@ -28,4 +28,4 @@ Enable the current dictionary with `--controlled-english`. The renderer searches
 | Applying the hypothesis | Applying the assumption |
 | , we obtain | , we get |
 
-Add a pattern only when its replacement expresses the same checked step in every matched template. Terms inside a formula or citation are part of that formula or citation. Improve their wording in the corresponding notation or citation rule. [Compiler dictionary](../src/controlled_english.cpp)
+Add a pattern only when its replacement expresses the same checked step in every matched template. Terms inside a formula or citation are part of that formula or citation. Improve their wording in the corresponding notation or citation rule. [Compiler dictionary](../src/narration/controlled_english.cpp)

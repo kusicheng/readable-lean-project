@@ -1,9 +1,20 @@
 cmake_minimum_required(VERSION 3.16)
 project(lean_to_latex VERSION 0.1.0 LANGUAGES CXX)
 
-add_executable(lean-to-latex src/main.cpp src/chapter.cpp src/expressions.cpp
-               src/checked_expressions.cpp src/general_proof.cpp src/proof_cost.cpp src/arithmetic_proof.cpp
-               src/tactic_proof.cpp src/narration.cpp src/proof_graph.cpp src/controlled_english.cpp)
+add_executable(lean-to-latex
+  src/main.cpp
+  src/document/chapter.cpp
+  src/document/proof_graph.cpp
+  src/expressions/checked_expressions.cpp
+  src/expressions/expressions.cpp
+  src/narration/controlled_english.cpp
+  src/narration/narration.cpp
+  src/proofs/arithmetic/arithmetic_proof.cpp
+  src/proofs/general_proof.cpp
+  src/proofs/proof_cost.cpp
+  src/proofs/tactic_proof.cpp
+)
+target_include_directories(lean-to-latex PRIVATE src)
 target_compile_features(lean-to-latex PRIVATE cxx_std_17)
 target_compile_definitions(lean-to-latex PRIVATE LEAN_TO_LATEX_VERSION="${PROJECT_VERSION}")
 set_target_properties(lean-to-latex PROPERTIES CXX_EXTENSIONS OFF)

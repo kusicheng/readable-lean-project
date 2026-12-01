@@ -19,7 +19,8 @@ Optional abstract drafting uses your OpenAI, OpenRouter or Claude API key. The c
 ## Documentation & architecture
 
 - `Adapter.lean` checks the input in its Lean project and exports declarations and proof evidence.
-- `src/` contains the C++ rules that turn that evidence into English, mathematical notation, and citations.
+- `src/main.cpp` is the CLI entry point. `src/document/` handles layout, headings, citations, and proof selection.
+- `src/expressions/` reads and formats checked expressions. `src/proofs/` interprets and scores proof steps. `src/narration/` writes the English and LaTeX.
 - `proofs/` holds sample Lean inputs, `papers/` holds generated articles, and `tests/` checks their reproduction.
 
 [Examples](docs/examples.md) · [Configuration](docs/configuration.md) · [Create and import chapters](docs/chapter-imports.md) · [Pruning engine](docs/pruning-engine.md) · [Controlled English](docs/controlled-english.md) · [Coverage and grading](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [Contributors](CONTRIBUTORS.md)
