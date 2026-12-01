@@ -1,5 +1,0 @@
-include auto parsing to eliminate disconnected proofs in graph
-include auto pruning of graph feature
-define a standard like asd ste 100 english and compile a dictionary to parse into deterministically
-add llm support for refinement
-need to optimize ts

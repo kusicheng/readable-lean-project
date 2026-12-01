@@ -69,3 +69,9 @@ Testing/
 /.lake/
 /cc_mnt/
 /ARCHIVE/
+
+# website environment variables
+id_codex_rlp
+id_codex_rlp.pub
+features.txt
+web/
