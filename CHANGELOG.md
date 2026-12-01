@@ -39,6 +39,7 @@ The entries below come from the checked-out history. Edit release notes above th
 
 ### Commits
 
+- 2026-12-01 — fix: adapter.lean error report correction (`3d02750`)
 - 2026-11-30 — feat: add website support (`22142be`)
 - 2026-11-30 — reorganize tests and src (`5953e5a`)
 - 2026-11-30 — Package Lean to LaTeX 0.1.0 for Windows, Linux, and macOS (`b922ad1`)
