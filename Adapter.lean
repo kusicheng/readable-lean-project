@@ -1010,6 +1010,12 @@ private def declarationPlacements (names : List String) (commands : Array Comman
     entries := entries.push <| Json.arr #[text name.toString, Json.arr (cmd.sections.map text), text ns, text doc]
   return Json.arr entries
 
+private def checkSourceErrors (messages : MessageLog) : IO Unit := do
+  if messages.hasErrors then
+    for msg in messages.toList do
+      if msg.severity == .error then IO.eprintln (← msg.toString)
+    throw <| IO.userError "The source file has Lean errors"
+
 private def exportSource (fileName : String) (requests : List String) : IO Json := do
   let file : System.FilePath := fileName
   let searchRoots ← initSrcSearchPath
@@ -1019,15 +1025,13 @@ private def exportSource (fileName : String) (requests : List String) : IO Json 
   let (header, parserState, messages) ← Parser.parseHeader input
   let opts := Elab.async.set {} false
   let (env, messages) ← Elab.processHeader header opts messages input (leakEnv := true)
+  checkSourceErrors messages
   let commandState := Elab.Command.mkState (env.setMainModule moduleName) messages opts
   let (st, placements) ← do
     let snapshot ← Elab.IO.processCommandsIncrementally input parserState
       {commandState with infoState.enabled := true} none
     pure (snapshot.toState, commandPlacements snapshot.initialSnap commandState.scopes)
-  if st.commandState.messages.hasErrors then
-    for msg in st.commandState.messages.toList do
-      if msg.severity == .error then IO.eprintln (← msg.toString)
-    throw <| IO.userError "The source file has Lean errors"
+  checkSourceErrors st.commandState.messages
   let sourceExamples ← if requests.isEmpty then findExamples st else pure #[]
   let action : MetaM _ := do
     let mut examples := #[]
