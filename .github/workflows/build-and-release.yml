@@ -1,0 +1,88 @@
+name: Build and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows-x64
+            runner: windows-2022
+          - target: linux-x64
+            runner: ubuntu-22.04
+          - target: linux-arm64
+            runner: ubuntu-22.04-arm
+          - target: macos-x64
+            runner: macos-15-intel
+          - target: macos-arm64
+            runner: macos-15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Configure C++
+        run: |
+          if [[ "$RUNNER_OS" == 'Windows' ]]; then
+            cmake -S . -B build/package -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          else
+            cmake -S . -B build/package -G Ninja -DCMAKE_BUILD_TYPE=Release
+          fi
+      - name: Build compiler
+        run: cmake --build build/package --config Release --parallel 2
+      - name: Package and test extracted installation
+        run: |
+          python=python3
+          if [[ "$RUNNER_OS" == 'Windows' ]]; then python=python; fi
+          "$python" scripts/package_release.py --build build/package --output build/dist --downloads build/downloads
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.ref_type == 'tag'
+        with:
+          name: ${{ matrix.target }}
+          path: build/dist/lean-to-latex-*-${{ matrix.target }}.*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish GitHub release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Verify assets and publish
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          prefix="lean-to-latex-${GITHUB_REF_NAME#v}"
+          assets=("$prefix-windows-x64.zip" "$prefix-linux-x64.tar.gz"
+                  "$prefix-linux-arm64.tar.gz" "$prefix-macos-x64.tar.gz"
+                  "$prefix-macos-arm64.tar.gz")
+          sha256sum "${assets[@]}" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" SHA256SUMS --verify-tag \
+            --title "${GITHUB_REF_NAME#v}" \
+            --notes "Portable packages include the compiler, Lean and Lake, Tectonic, and a runnable example. See INSTALL.md inside the archive for setup. Tectonic downloads TeX resources during its first PDF build."

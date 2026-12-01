@@ -16,7 +16,7 @@ namespace {
 constexpr char usage[] =
     "Usage: lean-to-latex INPUT.json OUTPUT.tex [--chapter FILE | --paper TITLE | --outline]\n"
     "       lean-to-latex --list-chapter FILE\n"
-    "       lean-to-latex --help\n"
+    "       lean-to-latex --help | --version\n"
     "\n"
     "  --paper TITLE        Set the article title (default: Mathematical proofs).\n"
     "  --outline            Reproduce the original numbered-step outline.\n"
@@ -66,6 +66,10 @@ std::string readAbstract(const std::filesystem::path& path) {
 
 int main(int argc, char* argv[]) {
     try {
+        if (argc == 2 && std::string(argv[1]) == "--version") {
+            std::cout << "lean-to-latex " LEAN_TO_LATEX_VERSION "\n";
+            return 0;
+        }
         if (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
             std::cout << usage;
             return 0;

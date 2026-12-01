@@ -2,9 +2,9 @@
 
 ## Focus a paper on one result
 
-Export the original Mathlib Hamiltonian file, then select `SimpleGraph.Walk.IsPath.isHamiltonian_iff` with `--focus`. The compiler keeps the two lemmas that establish the two directions. The verification produced two pages and checked all ten citation links. Use `--graph` to inspect the retained and removed results. [Pruning commands](configuration.md#keep-only-proofs-that-support-a-result)
+Export the original Mathlib Hamiltonian file, then select `SimpleGraph.Walk.IsPath.isHamiltonian_iff` with `--focus`. The compiler keeps the two lemmas that establish the two directions. The verification produced two pages and checked all ten citation links. Use `--graph` to inspect the retained and removed results. [Pruning commands](pruning-engine.md#choose-what-to-keep)
 
-The combined incidence and first-moment example uses two existing layouts. It produces ten proofs under one title. The proof of the final bound cites the incidence result from the earlier section. [Combined layout](../chapter/incidence-and-first-moment.json) · [Chapter import commands](configuration.md#reuse-chapter-layouts)
+The combined incidence and first-moment example uses two existing layouts. It produces ten proofs under one title. The proof of the final bound cites the incidence result from the earlier section. [Combined layout](../chapter/incidence-and-first-moment.json) · [Chapter import guide](chapter-imports.md#combine-layouts-across-lean-modules)
 
 ## A short proof to read first
 

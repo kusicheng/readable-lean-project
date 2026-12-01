@@ -94,28 +94,11 @@ An expository layout can also supply an abstract, section introductions and glos
 
 ## Reuse chapter layouts
 
-Put reusable sections, notation, glossary entries and prerequisite titles in JSON layout files. Add an `imports` array of paths to the layout for the combined paper. The compiler resolves each path relative to the layout that contains it. Imported sections appear first in depth-first order, and shared imports appear once. The combined file supplies the paper's title, format and abstract. Each imported section keeps its own introduction and main result. Conflicting settings, duplicate declarations, missing imports and import cycles produce errors.
-
-~~~json
-{
-  "format": "paper",
-  "title": "Incidence counts and the first-moment method",
-  "imports": ["incidence580.json", "firstmoment580.json"]
-}
-~~~
-
-Run `--list-chapter` on the combined file to export all its selected declarations from Lean. Build the Lean modules that define them and give the adapter the comma-separated module names `proofs.Incidence580,proofs.FirstMoment580`. The combined paper can link from a first-moment proof to the incidence lemma in an earlier chapter. [Combined example layout](../chapter/incidence-and-first-moment.json)
+Add an `imports` array of relative paths to combine sections and notation from existing layouts. Run `--list-chapter` on the combined layout to get the declaration selections for Lean. [Create your own chapter and import it](chapter-imports.md)
 
 ## Keep only proofs that support a result
 
-The compiler derives edges from the checked Lean statements and proofs, including uses through exported private helpers and local definitions. Use `--graph FILE` to inspect edges between exported results. The default keeps the whole export. Use `--prune` to keep only proofs reachable from a focus result or the main results named in a chapter layout and its imports. Explicit focus results take precedence, and `--focus NAME` enables pruning when neither switch is set. Repeat it to keep several results and their shared dependencies.
-
-~~~sh
-lean-to-latex checked.json full.tex --no-prune --graph full-graph.json
-lean-to-latex checked.json focused.tex --prune --focus Counting580.exponential_bound --graph focused-graph.json
-~~~
-
-Use `--no-prune` to preserve all exported proofs when a command already includes focus options. If both switches are present, the last one wins. The JSON records the roots, each retained result and its dependencies, and the removed results. It lists checked dependencies even when the paper compresses a step. Imported library prerequisites that the final paper cites still appear at the front. With a layout, sections that have no retained results disappear during pruning. Use a whole-file export to include every candidate proof from the Lean source.
+Use `--focus NAME` for individual results or `--prune` to use the main results of a layout. Use `--no-prune` to keep the full export and `--graph FILE` to inspect the checked dependencies. [Pruning engine and CLI examples](pruning-engine.md)
 
 ## Set the language and abstract
 
