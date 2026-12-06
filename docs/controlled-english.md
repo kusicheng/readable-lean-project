@@ -51,7 +51,7 @@ Enable the dictionary with `--controlled-english`. The renderer takes the earlie
 | Apply the induction hypothesis to | Use the induction hypothesis at | Apply the hypothesis at a specific smaller index, keeping any required bound. |
 | This completes the induction. / This proves the assertion by induction. | This proves the claim by induction. | Close the inductive argument after its required cases are established. |
 
-### Checked reductions in contest-style prose
+### Checked reductions in relatively informal prose
 
 The compiler can write out WLOG as “Without loss of generality” for Lean's integer sign-reduction theorem, `Int.wlog_sign`. The proof supplies both the equivalence under sign reversal and the proof for nonnegative integers. The reduction sentence appears between them. An ordinary case split retains its separate branches. Other reductions, such as swapping two variables, need their own checked rule before the compiler can use this phrase for them.
 
