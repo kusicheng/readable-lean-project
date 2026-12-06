@@ -39,6 +39,7 @@ The entries below come from the checked-out history. Edit release notes above th
 
 ### Commits
 
+- 2026-12-05 — fix: reword controlled english (`4e1617a`)
 - 2026-12-05 — feat: controlled english general update (`62e695c`)
 - 2026-12-05 — feat: improve controlled english dictionary (`b267342`)
 - 2026-12-05 — Merge branch 'main' (`fb0c8d4`)
