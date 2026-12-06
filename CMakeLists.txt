@@ -23,6 +23,9 @@ if(MSVC)
 else()
   target_compile_options(lean-to-latex PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+if(MINGW)
+  target_link_options(lean-to-latex PRIVATE -municode)
+endif()
 
 install(TARGETS lean-to-latex RUNTIME DESTINATION bin)
 install(FILES Adapter.lean lean-toolchain proofs/Development.lean LICENSE

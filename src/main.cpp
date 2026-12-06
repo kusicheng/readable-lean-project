@@ -64,18 +64,29 @@ std::string readAbstract(const std::filesystem::path& path) {
 }
 }
 
+#ifdef _WIN32
+int wmain(int argc, wchar_t* argv[]) {
+#else
 int main(int argc, char* argv[]) {
+#endif
     try {
-        if (argc == 2 && std::string(argv[1]) == "--version") {
+        const auto argument = [&](int index) -> std::string {
+#ifdef _WIN32
+            return std::filesystem::path(argv[index]).u8string();
+#else
+            return argv[index];
+#endif
+        };
+        if (argc == 2 && argument(1) == "--version") {
             std::cout << "lean-to-latex " LEAN_TO_LATEX_VERSION "\n";
             return 0;
         }
-        if (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
+        if (argc == 2 && (argument(1) == "--help" || argument(1) == "-h")) {
             std::cout << usage;
             return 0;
         }
-        if (argc == 3 && std::string(argv[1]) == "--list-chapter") {
-            const auto chapter = proof::readChapter(argv[2]);
+        if (argc == 3 && argument(1) == "--list-chapter") {
+            const auto chapter = proof::readChapter(std::filesystem::path(argv[2]));
             for (const auto& section : chapter.sections)
                 for (const auto& theorem : section.theorems) std::cout << theorem.request() << '\n';
             return 0;
@@ -86,10 +97,10 @@ int main(int argc, char* argv[]) {
         }
         std::size_t threshold = 5;
         std::optional<proof::Chapter> chapter;
-        std::optional<std::string> chapterFile;
+        std::optional<std::filesystem::path> chapterFile;
         std::optional<std::string> paperTitle;
-        std::optional<std::string> graphFile;
-        std::optional<std::string> abstractFile;
+        std::optional<std::filesystem::path> graphFile;
+        std::optional<std::filesystem::path> abstractFile;
         std::vector<std::string> roots;
         std::optional<std::size_t> proofBudget;
         std::optional<proof::ProofWeights> proofWeights;
@@ -98,7 +109,7 @@ int main(int argc, char* argv[]) {
         std::optional<bool> pruning;
         bool controlledEnglish = false;
         for (int i = 3; i < argc; ++i) {
-            const std::string option = argv[i];
+            const std::string option = argument(i);
             if (option == "--outline" && !outline && !chapter && !paperTitle) {
                 outline = true;
                 continue;
@@ -112,7 +123,7 @@ int main(int argc, char* argv[]) {
                 continue;
             }
             if (i + 1 >= argc) throw std::runtime_error("Missing argument or conflicting option: " + option);
-            const std::string value = argv[++i];
+            const std::string value = argument(++i);
             if ((option == "--threshold" && !thresholdSpecified) ||
                 (option == "--proof-budget" && !proofBudget)) {
                 std::size_t n;
@@ -124,27 +135,28 @@ int main(int argc, char* argv[]) {
             } else if (option == "--proof-weights" && !proofWeights) {
                 proofWeights = proof::parseProofWeights(value);
             } else if (option == "--chapter" && !outline && !chapter && !paperTitle) {
-                chapter = proof::readChapter(value);
-                chapterFile = value;
+                chapterFile = std::filesystem::path(argv[i]);
+                chapter = proof::readChapter(*chapterFile);
             } else if (option == "--paper" && !outline && !chapter && !paperTitle) {
                 paperTitle = value;
             } else if (option == "--graph" && !graphFile) {
-                graphFile = value;
+                graphFile = std::filesystem::path(argv[i]);
             } else if (option == "--abstract-file" && !abstractFile) {
-                abstractFile = value;
+                abstractFile = std::filesystem::path(argv[i]);
             } else if (option == "--focus") {
                 roots.push_back(value);
             } else {
                 throw std::runtime_error("Unknown or repeated option " + option);
             }
         }
-        const auto inputPath = [&](const auto& path) {
-            return samePath(path, argv[1]) || (chapterFile && samePath(path, *chapterFile)) ||
+        const std::filesystem::path inputFile(argv[1]), outputFile(argv[2]);
+        const auto isInput = [&](const std::filesystem::path& path) {
+            return samePath(path, inputFile) || (chapterFile && samePath(path, *chapterFile)) ||
                    (abstractFile && samePath(path, *abstractFile));
         };
-        if (inputPath(argv[2]))
+        if (isInput(outputFile))
             throw std::runtime_error("The LaTeX output must be separate from the input files");
-        if (graphFile && (inputPath(*graphFile) || samePath(*graphFile, argv[2])))
+        if (graphFile && (isInput(*graphFile) || samePath(*graphFile, outputFile)))
             throw std::runtime_error("The proof graph needs its own output file");
         const bool prune = pruning.value_or(!roots.empty());
         if (prune && roots.empty() && chapter)
@@ -153,7 +165,7 @@ int main(int argc, char* argv[]) {
         if (prune && roots.empty())
             throw std::runtime_error("Pruning requires a chapter main result or --focus NAME");
 
-        std::ifstream input(argv[1], std::ios::binary);
+        std::ifstream input(inputFile, std::ios::binary);
         if (!input) throw std::runtime_error("Cannot read the adapter input");
         auto checked = proof::readJson(input);
         input.close();
@@ -188,7 +200,7 @@ int main(int argc, char* argv[]) {
         const auto result = proof::writeDocument(checked, document, std::cerr, threshold,
                                                  chapter ? &*chapter : nullptr, controlledEnglish);
         // Binary mode keeps line endings identical on Windows and Unix.
-        std::ofstream output(argv[2], std::ios::binary | std::ios::trunc);
+        std::ofstream output(outputFile, std::ios::binary | std::ios::trunc);
         if (!output) throw std::runtime_error("Cannot open the LaTeX output");
         if (chapter && chapter->paper) proof::writeWrappedPaperMath(output, document.str());
         else output << document.str();

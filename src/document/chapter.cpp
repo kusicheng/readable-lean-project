@@ -22,7 +22,7 @@ namespace {
 
 Node read(const std::filesystem::path& path) {
     std::ifstream input(path, std::ios::binary);
-    if (!input) throw std::runtime_error("Cannot read chapter input " + path.string());
+    if (!input) throw std::runtime_error("Cannot read chapter input " + path.u8string());
     return readJson(input);
 }
 
