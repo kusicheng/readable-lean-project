@@ -39,6 +39,13 @@ The entries below come from the checked-out history. Edit release notes above th
 
 ### Commits
 
+- 2026-12-05 — Merge branch 'main' (`fb0c8d4`)
+- 2026-12-05 — Distinguish definition symbols from bound variables (#5) (`5944d8b`)
+- 2026-12-05 — Scope witness equation explanations to named definitions (#8) (`24ffec4`)
+- 2026-12-05 — Explain definitions used in constructive witnesses (#8) (`bdf263b`)
+- 2026-12-05 — Match alternate statements across renamed universes (#9) (`b9a1803`)
+- 2026-12-05 — Accept Unicode compiler paths on Windows (#6) (`4ec844b`)
+- 2026-12-05 — Group consecutive primes in LaTeX identifiers (#7) (`56e4742`)
 - 2026-12-01 — Add Code of Conduct for Lean to LaTeX (`93be317`)
 - 2026-12-01 — fix: adapter.lean error report correction (`3d02750`)
 - 2026-11-30 — feat: add website support (`22142be`)
