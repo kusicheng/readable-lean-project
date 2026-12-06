@@ -529,7 +529,8 @@ class ProofWriter {
 public:
     ProofWriter(const Node& input, const std::map<std::string,std::string>& earlier,
                 const DefinitionRules& definitions, bool compact, const std::map<std::string,std::string>& auxiliary)
-        : earlier_(earlier), compact_(compact), definitions_(definitions), auxiliary_(auxiliary) {
+        : earlier_(earlier), compact_(compact), definitions_(definitions), auxiliary_(auxiliary),
+          definitionCatalog_(input.children.size() > 4 ? &input.at(4) : nullptr) {
         for (const auto& [name,equation] : definitions)
             signatures_.emplace(name,equation.type);
         for (const auto& record : input.at(0).children) {
@@ -578,6 +579,7 @@ private:
     bool compact_;
     const DefinitionRules& definitions_;
     const std::map<std::string,std::string>& auxiliary_;
+    const Node* definitionCatalog_;
     std::map<std::string,const Node*> library_;
     std::map<std::string,const Node*> signatures_;
     std::map<std::string,const Node*> helpers_;
@@ -591,6 +593,13 @@ private:
     std::set<std::string> selected_;
     std::ostringstream prose_;
     bool fail(std::string reason) { failure = std::move(reason); return false; }
+
+    bool publicDefinition(const Node& expression) const {
+        const auto name = head(expression);
+        return definitionCatalog_ && !name.empty() && name.rfind("_private.", 0) != 0 &&
+            std::any_of(definitionCatalog_->children.begin(), definitionCatalog_->children.end(),
+                        [&](const Node& entry) { return entry.at(0).atom == name; });
+    }
 
     struct RecordCase {
         Node object;
@@ -2757,7 +2766,8 @@ private:
                 sameFunctionOf(raw.at(3).at(3),raw.at(3).at(4),raw.at(2).at(3),raw.at(2).at(4));
             std::optional<Node> witnessCondition;
             if (name == "Exists.intro" && raw.children.size() == 6 && expected &&
-                record_equality::call(*expected, "Exists", 2)) {
+                record_equality::call(*expected, "Exists", 2) &&
+                (head(raw.at(5)) == "Eq.refl" || head(raw.at(5)) == "rfl") && publicDefinition(raw.at(4))) {
                 const auto& predicate = term(expected->at(3));
                 if (predicate.is("l")) {
                     Node applied;

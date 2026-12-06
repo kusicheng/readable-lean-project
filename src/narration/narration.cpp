@@ -990,7 +990,9 @@ private:
                 Math(Kind::mul, {}, {}, {claim.parts[0], choice})});
             return concludeWitness(condition, evidence, choice, claim, scope, conclusion);
         }
-        if (!paperStyle_) return concludeWitness(Math(), evidence, choice, claim, scope, conclusion);
+        const auto reason = head(evidence);
+        if (!paperStyle_ || choice.kind != Kind::function || (reason != "Eq.refl" && reason != "rfl"))
+            return concludeWitness(Math(), evidence, choice, claim, scope, conclusion);
         auto condition = claim.parts.front();
         const auto applyWitness = [&](auto&& self, Math& expression) -> void {
             if (expression.kind == Kind::var && expression.value == claim.value) expression = choice;
