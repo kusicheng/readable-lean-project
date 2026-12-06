@@ -39,6 +39,8 @@ The entries below come from the checked-out history. Edit release notes above th
 
 ### Commits
 
+- 2026-12-05 — feat: controlled english general update (`62e695c`)
+- 2026-12-05 — feat: improve controlled english dictionary (`b267342`)
 - 2026-12-05 — Merge branch 'main' (`fb0c8d4`)
 - 2026-12-05 — Distinguish definition symbols from bound variables (#5) (`5944d8b`)
 - 2026-12-05 — Scope witness equation explanations to named definitions (#8) (`24ffec4`)
