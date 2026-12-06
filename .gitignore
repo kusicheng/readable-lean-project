@@ -65,7 +65,7 @@ vcpkg_installed/
 
 # test output & cache
 Testing/
-.cache/
+.cache/can
 /.lake/
 /cc_mnt/
 /ARCHIVE/

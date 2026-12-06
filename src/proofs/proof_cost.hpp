@@ -21,7 +21,6 @@ struct ProofCost {
     std::string describe() const;
 };
 
-ProofCost measureProof(const Node& proof, const Node* document = nullptr,
-                       const ProofWeights& weights = defaultProofWeights);
+ProofCost measureProof(const Node& proof, const Node* document = nullptr, const ProofWeights& weights = defaultProofWeights);
 
 } // namespace proof
