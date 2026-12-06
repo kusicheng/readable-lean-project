@@ -454,7 +454,7 @@ const std::map<std::string, Rule> rules = {
     {"Decidable.byContradiction", {"The contrary assumption leads to a contradiction", true}},
     {"Classical.byCases", {"The two cases are exhaustive", true}},
     {"Decidable.byCases", {"The two cases are exhaustive", true}},
-    {"Int.wlog_sign", {"The sign-change equivalence extends the nonnegative case to every integer", true}},
+    {"Int.wlog_sign", {"Sign symmetry extends the nonnegative case to every integer", true}},
     {"Nat.rec", {"By induction on the natural number", true}},
     {"Nat.recOn", {"By induction on the natural number", true}},
     {"Nat.recAux", {"By induction on the natural number", true}},
@@ -1933,13 +1933,11 @@ private:
         return false;
     }
 
-    static void finishRewrite(std::ostream& out, RewriteReasons& evidence,
-                              const std::string& conclusion, bool preceding) {
+    static void finishRewrite(std::ostream& out, RewriteReasons& evidence, const std::string& conclusion, bool preceding) {
         auto& reasons = evidence.sources;
         const auto group = [&](std::size_t count, const char* singular, const char* plural) {
             if (count == 1) reasons.push_back(std::string("the ") + singular + " established above");
-            if (count > 1) reasons.push_back("the " + (count == 2 ? "two" : std::to_string(count)) +
-                                             " " + plural + " established above");
+            if (count > 1) reasons.push_back("the " + (count == 2 ? "two" : std::to_string(count)) + " " + plural + " established above");
         };
         group(evidence.identities, "identity", "identities");
         group(evidence.arguments, "auxiliary result", "auxiliary results");
@@ -2785,9 +2783,8 @@ private:
             for (const auto* premise : premises) {
                 const auto& child = *premise;
                 const auto& value = term(child);
-                if (signReduction)
-                    prose_ << (premise == &raw.at(3) ? "First show that changing the sign preserves the claim.\n" :
-                        "By sign symmetry, it suffices to consider nonnegative integers.\n");
+                if (signReduction && premise == &raw.at(4))
+                    prose_ << "By sign symmetry, it suffices to consider nonnegative integers.\n";
                 if (twoBounds)
                     prose_ << "\\par\\smallskip\\noindent\\emph{" << (premise==premises.front() ? "Upper" : "Lower")
                            << " bound.}\\enspace\n";
@@ -2801,11 +2798,9 @@ private:
                 else if (subproof && congruenceDirections)
                     prose_ << (premise == &raw.at(4) ? "Forward implication.\n" : "Reverse implication.\n")
                            << "\\begin{proofstep}\n";
-                else if (subproof) {
-                    if (!signReduction) prose_ << (unpack ? "Take the witnesses from the preceding result.\n" :
-                        branches ? "Consider the following case.\n" : "For the required implication, argue as follows.\n");
-                    prose_ << "\\begin{proofstep}\n";
-                }
+                else if (subproof) prose_ << (unpack ? "Take the witnesses from the preceding result.\n" :
+                    branches ? "Consider the following case.\n" :
+                    "For the required implication, argue as follows.\n") << "\\begin{proofstep}\n";
                 const auto* required = transport && premise == &argument(raw,0) ? originalType : nullptr;
                 if (witnessCondition && premise == &raw.at(5)) required = &*witnessCondition;
                 if (name == "Iff.intro" && raw.children.size() == 6 && value.is("l")) {
