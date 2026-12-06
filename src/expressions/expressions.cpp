@@ -249,7 +249,7 @@ std::string format(const Math& expression, const Names& names, int enclosing) {
     case Kind::var: return names.at(expression.value);
     case Kind::numeral: return expression.value;
     case Kind::function: {
-        rendered = functionSymbol(expression.hint);
+        rendered = expression.hint;
         if (parts.empty()) return rendered;
         rendered += "(";
         for (std::size_t i = 0; i < parts.size(); ++i) {
@@ -327,13 +327,17 @@ const std::string& Node::checkedName() const {
     return presentation_ ? presentation_->name : empty;
 }
 
+bool Node::uprightName() const {
+    return presentation_ && presentation_->uprightName;
+}
+
 void Node::setMathSymbol(std::string symbol) {
-    presentation_ = std::make_shared<Presentation>(Presentation{std::move(symbol), checkedName()});
+    presentation_ = std::make_shared<Presentation>(Presentation{std::move(symbol), checkedName(), uprightName()});
 }
 
 void Node::setPresentation(std::shared_ptr<const Presentation> presentation) {
     if (!mathSymbol().empty())
-        presentation_ = std::make_shared<Presentation>(Presentation{mathSymbol(), presentation->name});
+        presentation_ = std::make_shared<Presentation>(Presentation{mathSymbol(), presentation->name, presentation->uprightName});
     else
         presentation_ = std::move(presentation);
 }

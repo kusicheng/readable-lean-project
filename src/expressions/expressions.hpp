@@ -14,6 +14,7 @@ struct Node {
     struct Presentation {
         std::string symbol;
         std::string name;
+        bool uprightName = false;
     };
 
     std::string atom;
@@ -35,6 +36,7 @@ struct Node {
     Members& members();
     const std::string& mathSymbol() const;
     const std::string& checkedName() const;
+    bool uprightName() const;
     void setMathSymbol(std::string symbol);
     void setPresentation(std::shared_ptr<const Presentation> presentation);
 
@@ -107,6 +109,7 @@ std::optional<std::string> describeCheckedStatement(const Node& type, bool defin
 std::optional<std::string> describeCheckedRationalQuotient(const Node& equation);
 std::optional<std::string> describeCheckedDefinition(const std::string& fullName,
                                                       const Node& type, const Node& value);
+std::string checkedBinderBase(const std::string& hint);
 std::string checkedBinderName(Names& names, const std::string& id, const std::string& hint);
 // Remember which additive structure governs an unqualified repeated sum on this carrier.
 void bindCheckedAddition(Names& names, const Node& binder, const std::string& symbol);

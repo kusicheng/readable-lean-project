@@ -104,6 +104,32 @@ def verify_public_witness(args, work):
             raise AssertionError("The witness proof narrated a reflexive equation instead of the required equation")
 
 
+def verify_definition_names(args, work):
+    checked = work / "definition-names.json"
+    output = work / "definition-names.tex"
+    subprocess.run([args.lean, "--run", args.adapter, checked, FIXTURES / "DefinitionNames.lean"],
+                   cwd=work, check=True)
+    layout = work / "symbols.json"
+    selected = [row[0] for row in json.loads(checked.read_bytes())[0]]
+    config = {"format": "paper", "title": "Test",
+              "sections": [{"title": "Proofs", "theorems": selected}]}
+    for symbols, mode in ((None, "automatic"), ({}, "unaliased"),
+                          ({"DefinitionNames.x": "x", "DefinitionNames.scale": "s", "y": "y"}, "aliased")):
+        flags = []
+        if symbols is not None:
+            layout.write_text(json.dumps({**config, "symbols": symbols}), encoding="utf-8")
+            flags = ["--chapter", layout]
+        subprocess.run([args.compiler, checked, output, *flags], cwd=work, check=True)
+        latex = output.read_text(encoding="utf-8")
+        style = r"\operatorname" if mode == "unaliased" else r"\mathrm"
+        for symbol, value in (("x", 1), ("y", 2)):
+            term = f"{style}{{{symbol}}}"
+            if f"{term} = {value}" not in latex or f"{symbol} + {term} = {symbol} + {value}" not in latex:
+                raise AssertionError(f"The {mode} paper confused the variable {symbol} with its definition")
+        if mode == "aliased" and r"s + \mathrm{s}" not in latex:
+            raise AssertionError("The explicit function alias still looks like the bound variable")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler", type=Path, required=True)
@@ -119,6 +145,7 @@ def main():
         verify_unicode_paths(args, Path(directory))
         verify_alternate_universes(args, Path(directory))
         verify_public_witness(args, Path(directory))
+        verify_definition_names(args, Path(directory))
     print("Compiler issue regressions passed.")
 
 

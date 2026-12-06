@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <iosfwd>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -47,6 +48,7 @@ struct Chapter {
     ProofWeights proofWeights = defaultProofWeights;
     Terms terms;
     std::map<std::string, std::string> symbols;
+    std::set<std::string> uprightSymbols;
     std::map<std::string, std::string> prerequisiteTitles;
     std::vector<std::pair<std::string, std::string>> glossary;
     std::vector<Section> sections;
@@ -67,7 +69,7 @@ std::string documentedTitle(const std::string& doc);
 std::string prerequisiteReference(const Node& libraryEntry);
 void writeWrappedPaperMath(std::ostream& output, const std::string& text);
 bool containsConstant(const Node& expression, const std::string& symbol);
-void applyChapterSymbols(Node& checked, const Chapter& chapter);
+void applyChapterSymbols(Node& checked, Chapter& chapter);
 std::string escapeLatex(const std::string& prose);
 
 } // namespace proof

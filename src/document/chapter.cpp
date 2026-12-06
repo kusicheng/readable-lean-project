@@ -611,7 +611,7 @@ Chapter readChapter(const std::filesystem::path& path) {
     return ChapterReader{}.load(path);
 }
 
-void applyChapterSymbols(Node& checked, const Chapter& chapter) {
+void applyChapterSymbols(Node& checked, Chapter& chapter) {
     if (chapter.symbols.empty()) return;
     const auto& catalog = checked.at(3);
     if (!catalog.array) throw std::runtime_error("Missing checked symbol catalog");
@@ -625,24 +625,56 @@ void applyChapterSymbols(Node& checked, const Chapter& chapter) {
             throw std::runtime_error("Invalid checked symbol arity");
         arities.emplace(entry.at(0).atom, arity);
     }
-    for (const auto& entry : chapter.symbols) {
-        if (!arities.count(entry.first))
-            throw std::runtime_error("Expected a referenced natural-number definition: " + entry.first);
+    bool hasSingleLetterSymbols = false;
+    for (const auto& [name, label] : chapter.symbols) {
+        if (!arities.count(name))
+            throw std::runtime_error("Expected a referenced natural-number definition: " + name);
+        hasSingleLetterSymbols = hasSingleLetterSymbols || label.size() == 1;
     }
+    // Source traces, private helpers and constructor signatures can repeat the
+    // same formula as a theorem statement and must use the same notation.
+    const auto expressionGroups = {0u, 1u, 4u, 5u, 6u, 9u};
+    if (hasSingleLetterSymbols) {
+        for (const auto i : expressionGroups) {
+            if (i >= checked.children.size()) continue;
+            for (const auto& record : checked.at(i).children) {
+                std::set<std::string> binders, labels;
+                const auto visit = [&](auto&& self, const Node& node) -> void {
+                    if (node.is("q") || node.is("l") || node.is("t")) {
+                        const auto& hint = node.at(2).atom;
+                        const auto base = checkedBinderBase(hint);
+                        if (base.size() == 1) binders.insert(base);
+                        // The elementary narrator abbreviates longer hints to k.
+                        if (hint.size() != 1) binders.insert("k");
+                    } else if (node.is("c")) {
+                        const auto symbol = chapter.symbols.find(node.at(1).atom);
+                        if (symbol != chapter.symbols.end() && symbol->second.size() == 1)
+                            labels.insert(symbol->second);
+                    }
+                    for (const auto& child : node.children)
+                        if (child.array) self(self, child);
+                };
+                visit(visit, record);
+                for (const auto& label : labels)
+                    if (binders.count(label)) chapter.uprightSymbols.insert(label);
+            }
+        }
+    }
+    std::map<std::string, std::string> notation;
+    for (const auto& [name, label] : chapter.symbols)
+        notation[name] = chapter.uprightSymbols.count(label) ? "\\mathrm{" + label + "}" : functionSymbol(label);
     const auto annotate = [&](auto&& self, Node& node) -> void {
         if (!node.array) return;
         if (node.is("a") || node.is("c")) {
             const auto name = head(node);
-            const auto symbol = chapter.symbols.find(name);
-            if (symbol != chapter.symbols.end() &&
+            const auto symbol = notation.find(name);
+            if (symbol != notation.end() &&
                 arities.at(name) == (node.is("a") ? node.children.size() - 2 : 0))
                 node.setMathSymbol(symbol->second);
         }
         for (auto& child : node.children) self(self, child);
     };
-    // Source traces, private helpers and constructor signatures can repeat the
-    // same formula as a theorem statement and must use the same notation.
-    for (const auto i : {0u,1u,4u,5u,6u,9u})
+    for (const auto i : expressionGroups)
         if (i<checked.children.size()) annotate(annotate,checked.children[i]);
 }
 
@@ -971,8 +1003,10 @@ std::size_t writePaperDefinitions(std::ostream& output, const Node& checked, con
         const auto alias = chapter.symbols.find(name);
         const auto title = decision ? decision->first : escapeLatex(declarationTitle(name));
         output << "\\paragraph{" << title;
-        if (alias != chapter.symbols.end() && (!chapter.automaticLayout || alias->second != name.substr(name.find_last_of('.')+1)))
-            output << " (\\(" << alias->second << "\\))";
+        if (alias != chapter.symbols.end() && (!chapter.automaticLayout || alias->second != name.substr(name.find_last_of('.')+1))) {
+            const auto& label = alias->second;
+            output << " (\\(" << (chapter.uprightSymbols.count(label) ? "\\mathrm{" + label + "}" : label) << "\\))";
+        }
         output << ".} ";
         const auto& equations = entry.at(1).children;
         const auto* names = entry.children.size()>2 ? &entry.at(2).children : nullptr;

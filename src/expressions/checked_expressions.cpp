@@ -113,6 +113,12 @@ std::string identifier(const std::string& name) {
     return "\\operatorname{" + words + "}";
 }
 
+std::string constantIdentifier(const Node& constant, const std::string& fallback) {
+    const auto& checked = constant.checkedName();
+    if (constant.uprightName()) return "\\operatorname{" + checked + "}";
+    return identifier(checked.empty() ? fallback : checked);
+}
+
 // The kernel qualifies private user definitions with the module and a numeric
 // private scope. Their declaration suffix still identifies a mathematical object.
 std::string publicSpelling(const std::string& name) {
@@ -240,7 +246,7 @@ Display renderArgument(const Node& arg, const Names& names) {
     if (name == "of_eq_true" && count == 2)
         return {"\\operatorname{transport}^{\\leftarrow}_{" + renderArgument(argument(raw,0),names).text +
                 "}(\\mathrm{trivial})"};
-    const auto label = identifier(fn.checkedName().empty() ? name : fn.checkedName());
+    const auto label = constantIdentifier(fn, name);
     return raw.is("a") ? call({label}, explicitArgs(raw, true), names) : Display{label};
 }
 
@@ -901,13 +907,9 @@ Display render(const Node& input, const Names& names) {
             return infix(measuredValue(*measure,raw.at(2),names),{"<",40},measuredValue(*measure,raw.at(3),names));
     }
     const auto last = [&](std::size_t fromEnd = 0) { return render(argument(raw, fromEnd), names); };
-    const auto named = [&]() { return identifier(fn.checkedName().empty() ? publicSpelling(key) : fn.checkedName()); };
-    if (!raw.mathSymbol().empty()) {
-        const auto& label = raw.mathSymbol();
-        if (!std::all_of(label.begin(), label.end(), asciiLetter)) throw Unsupported{};
-        return call({functionSymbol(label)},
-                    application ? explicitArgs(raw) : Args{}, names);
-    }
+    const auto named = [&]() { return constantIdentifier(fn, publicSpelling(key)); };
+    if (!raw.mathSymbol().empty())
+        return call({raw.mathSymbol()}, application ? explicitArgs(raw) : Args{}, names);
     if (auto it = constants.find(key); it != constants.end()) {
         // Polymorphic empty collections may themselves be used as predicates.
         if (!application || (key == "List.nil" && count == 1) ||
@@ -1931,6 +1933,10 @@ void bindCheckedAddition(Names& names, const Node& binder, const std::string& sy
     }
 }
 
+std::string checkedBinderBase(const std::string& hint) {
+    return binderBase(hint);
+}
+
 std::string checkedBinderName(Names& names, const std::string& id, const std::string& hint) {
     if (const auto found = names.find(id); found != names.end()) return found->second;
     const auto base = binderBase(hint);
@@ -1954,6 +1960,9 @@ std::optional<std::string> checkedFormula(const Node& expression, const Names& n
 }
 
 void prepareCheckedNames(Node& document) {
+    std::set<std::string> definitions;
+    if (document.children.size() > 4)
+        for (const auto& entry : document.at(4).children) definitions.insert(entry.at(0).atom);
     std::map<std::string, std::set<std::string>> owners;
     std::set<std::string> seen;
     visitConstants(document, [&](Node& c) {
@@ -1969,7 +1978,8 @@ void prepareCheckedNames(Node& document) {
         for (const auto& name : qualified) {
             const auto display = qualified.size() == 1 ? leaf :
                 name == publicSpelling(name) ? name : "local." + name.substr(9);
-            names.emplace(name, std::make_shared<Node::Presentation>(Node::Presentation{{}, display}));
+            const bool upright = display.size() == 1 && asciiLetter(display.front()) && definitions.count(name);
+            names.emplace(name, std::make_shared<Node::Presentation>(Node::Presentation{{}, display, upright}));
         }
     }
     visitConstants(document, [&](Node& c) {
