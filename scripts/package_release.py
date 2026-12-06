@@ -8,6 +8,7 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -95,6 +96,9 @@ def smoke_test(package, work):
     run(tectonic, "divisibility.tex", cwd=work)
     if not (work / "divisibility.pdf").read_bytes().startswith(b"%PDF-"):
         raise RuntimeError("Packaged Tectonic did not produce a PDF")
+    run(sys.executable, "-B", ROOT / "tests" / "verify_issue_regressions.py",
+        "--compiler", compiler, "--lean", lean, "--tectonic", tectonic,
+        "--adapter", data / "Adapter.lean", cwd=work)
 
 
 def package(build, output, downloads):

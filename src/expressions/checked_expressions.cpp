@@ -100,7 +100,14 @@ std::string identifier(const std::string& name) {
             words += c;
         } else if (c == '.') words += "\\mathord{:}";
         else if (c == '_') words += "\\,";
-        else if (c == '\'') words += "^{\\prime}";
+        else if (c == '\'') {
+            words += "^{\\prime";
+            while (i + 1 < name.size() && name[i + 1] == '\'') {
+                words += "\\prime";
+                ++i;
+            }
+            words += '}';
+        }
         else throw Unsupported{};
     }
     return "\\operatorname{" + words + "}";
