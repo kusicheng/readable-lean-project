@@ -210,9 +210,23 @@ private def selectTheorem (request : String) : MetaM Selection := do
     let proof ← readTheorem alternate
     unless original.name != proof.name do
       throwError "An alternate must be a separate theorem: '{name}'"
-    unless ← isDefEq original.type proof.type do
+    if ← isDefEq original.type proof.type then return ⟨original, proof⟩
+    -- Match the statement's rigid level parameters by occurrence, independent
+    -- of their names or the declaration's explicit universe parameter order.
+    let originalParams := (collectLevelParams {} original.type).params
+    let alternateParams := (collectLevelParams {} proof.type).params
+    unless originalParams.size == alternateParams.size do
       throwError "Alternate '{alternate}' has a different statement from '{name}'"
-    return ⟨original, proof⟩
+    let levels := originalParams.map mkLevelParam
+    let type := proof.type.instantiateLevelParamsArray alternateParams levels
+    unless ← isDefEq original.type type do
+      throwError "Alternate '{alternate}' has a different statement from '{name}'"
+    -- Proof-only levels can be specialized freely because the statement does
+    -- not depend on them. This avoids capturing a level's name during renaming.
+    let proofOnly := proof.levelParams.toArray.filter (!alternateParams.contains ·)
+    let value := proof.value.instantiateLevelParamsArray (alternateParams ++ proofOnly)
+      (levels ++ Array.replicate proofOnly.size Level.zero)
+    return ⟨original, { proof with type, value, levelParams := originalParams.toList }⟩
   | _ => throwError "Expected a theorem name or original=alternate"
 
 private def unavailableEvidence : Json :=

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -55,6 +56,29 @@ def verify_unicode_paths(args, work):
         raise AssertionError("The graph or abstract option lost its Unicode path")
 
 
+def verify_alternate_universes(args, work):
+    module = "AlternateUniverses"
+    source = work / f"{module}.lean"
+    source.write_bytes((FIXTURES / source.name).read_bytes())
+    selections = [(f"{module}.original", f"{module}.renamed"), (f"{module}.pair", f"{module}.reversed")]
+    requests = [f"{original}={alternate}" for original, alternate in selections]
+    adapter = [args.lean, "--run", args.adapter]
+    checked = work / "universes.json"
+    env = os.environ.copy()
+    env["LEAN_PATH"] = str(work) + (os.pathsep + env["LEAN_PATH"] if env.get("LEAN_PATH") else "")
+
+    subprocess.run([args.lean, "-o", f"{module}.olean", source.name], cwd=work, check=True)
+    for input_name in (source.name, module):
+        subprocess.run([*adapter, checked, input_name, *requests], cwd=work, env=env, check=True)
+        proofs = json.loads(checked.read_bytes())[0]
+        if [(proof[0], proof[3]) for proof in proofs] != selections:
+            raise AssertionError("The alternate proof source was lost")
+    result = subprocess.run([*adapter, checked, module, f"{module}.pair={module}.shared"],
+                            cwd=work, env=env, capture_output=True, text=True, encoding="utf-8")
+    if result.returncode != 1 or "has a different statement" not in result.stderr:
+        raise AssertionError(f"A shared level must not match two independent levels: {result.stderr}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler", type=Path, required=True)
@@ -68,6 +92,7 @@ def main():
     with TemporaryDirectory(prefix="lean-to-latex-regressions-") as directory:
         verify_primes(args, Path(directory))
         verify_unicode_paths(args, Path(directory))
+        verify_alternate_universes(args, Path(directory))
     print("Compiler issue regressions passed.")
 
 
