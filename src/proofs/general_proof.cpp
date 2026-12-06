@@ -2755,6 +2755,17 @@ private:
             const bool congruenceDirections = compact_ && name=="Iff.intro" && raw.children.size()==6 &&
                 record_equality::call(raw.at(2),"Eq",3) && record_equality::call(raw.at(3),"Eq",3) &&
                 sameFunctionOf(raw.at(3).at(3),raw.at(3).at(4),raw.at(2).at(3),raw.at(2).at(4));
+            std::optional<Node> witnessCondition;
+            if (name == "Exists.intro" && raw.children.size() == 6 && expected &&
+                record_equality::call(*expected, "Exists", 2)) {
+                const auto& predicate = term(expected->at(3));
+                if (predicate.is("l")) {
+                    Node applied;
+                    applied.array = true;
+                    applied.children = {raw.at(0), predicate, raw.at(4)};
+                    witnessCondition = instantiate(predicate, applied);
+                }
+            }
             for (const auto* premise : premises) {
                 const auto& child = *premise;
                 const auto& value = term(child);
@@ -2775,6 +2786,7 @@ private:
                     branches ? "Consider the following case.\n" :
                     "For the required implication, argue as follows.\n") << "\\begin{proofstep}\n";
                 const auto* required = transport && premise == &argument(raw,0) ? originalType : nullptr;
+                if (witnessCondition && premise == &raw.at(5)) required = &*witnessCondition;
                 if (name == "Iff.intro" && raw.children.size() == 6 && value.is("l")) {
                     auto branch = ctx;
                     const auto& conclusion = raw.at(premise == &raw.at(4) ? 3 : 2);

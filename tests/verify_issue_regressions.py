@@ -79,6 +79,31 @@ def verify_alternate_universes(args, work):
         raise AssertionError(f"A shared level must not match two independent levels: {result.stderr}")
 
 
+def verify_public_witness(args, work):
+    checked = work / "witness.json"
+    output = work / "witness.tex"
+    source = FIXTURES / "PublicWitness.lean"
+    subprocess.run([args.lean, "--run", args.adapter, checked, source], cwd=work, check=True)
+    layout = work / "witness-layout.json"
+    theorems = [row[0] for row in json.loads(checked.read_bytes())[0]]
+    layout.write_text(json.dumps({"format": "paper", "title": "Test",
+                                 "sections": [{"title": "Proofs", "theorems": theorems}]}),
+                      encoding="utf-8")
+    for flags in ([], ["--chapter", layout]):
+        subprocess.run([args.compiler, checked, output, *flags], cwd=work, check=True)
+        latex = output.read_text(encoding="utf-8").replace(r"\left(", "(").replace(r"\right)", ")")
+        definitions = latex.split(r"\begin{theorem}", 1)[0]
+        equality = r"\operatorname{twice}(n) = n + n"
+        if equality not in definitions or r"\operatorname{offset}(n) = n + 7" not in definitions:
+            raise AssertionError("A public definition used only in a witness was omitted")
+        proofs = [block.split(r"\end{proof}", 1)[0] for block in latex.split(r"\begin{proof}")[1:]]
+        if (len(proofs) != 3 or equality not in proofs[0] or
+                r"n + n = \operatorname{twice}(n)" not in proofs[1]):
+            raise AssertionError("The proof must establish the declared predicate at the witness")
+        if any(r"\operatorname{twice}(n) = \operatorname{twice}(n)" in proof for proof in proofs[:2]):
+            raise AssertionError("The witness proof narrated a reflexive equation instead of the required equation")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler", type=Path, required=True)
@@ -93,6 +118,7 @@ def main():
         verify_primes(args, Path(directory))
         verify_unicode_paths(args, Path(directory))
         verify_alternate_universes(args, Path(directory))
+        verify_public_witness(args, Path(directory))
     print("Compiler issue regressions passed.")
 
 

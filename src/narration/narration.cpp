@@ -990,7 +990,14 @@ private:
                 Math(Kind::mul, {}, {}, {claim.parts[0], choice})});
             return concludeWitness(condition, evidence, choice, claim, scope, conclusion);
         }
-        return concludeWitness(Math(), evidence, choice, claim, scope, conclusion);
+        if (!paperStyle_) return concludeWitness(Math(), evidence, choice, claim, scope, conclusion);
+        auto condition = claim.parts.front();
+        const auto applyWitness = [&](auto&& self, Math& expression) -> void {
+            if (expression.kind == Kind::var && expression.value == claim.value) expression = choice;
+            else for (auto& part : expression.parts) self(self, part);
+        };
+        applyWitness(applyWitness, condition);
+        return concludeWitness(condition, evidence, choice, claim, scope, conclusion);
     }
 
     std::optional<Fact> concludeWitness(const Math& condition, const Node& evidence,

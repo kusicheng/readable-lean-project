@@ -887,11 +887,11 @@ std::size_t writePaperDefinitions(std::ostream& output, const Node& checked, con
             if (child.array) self(self, child);
     };
     for (const auto& record : checked.at(0).children) visit(visit, record.at(1));
-    // A local mathematical function may enter only in an intermediate
-    // assertion, including an assertion in a private helper's proof.
+    // Local functions can enter only in an intermediate assertion or witness.
+    // Include public functions when a constructive witness names them directly.
     // The adapter's definition catalog excludes matchers and projections.
     const auto statementDefinitions=visited;
-    std::map<std::string,const Node*> privateDefinitions;
+    bool hasProofDefinitions = false;
     const auto generatedSplitter=[&](const std::string& name) {
         // Lean puts a generated splitter under its registered matcher's name,
         // adding a module-private prefix when the matcher itself is public.
@@ -903,21 +903,21 @@ std::size_t writePaperDefinitions(std::ostream& output, const Node& checked, con
         return false;
     };
     for (const auto& [name,entry]:definitions) {
-        if (name.rfind("_private.",0)!=0 || visited.count(name)) continue;
+        if (visited.count(name)) continue;
         if (generatedSplitter(name)) omittedSplitters.insert(name);
-        else privateDefinitions.emplace(name,entry);
+        else hasProofDefinitions = true;
     }
-    if (!privateDefinitions.empty()) {
+    if (hasProofDefinitions) {
         std::map<std::string,const Node*> helpers;
         if (checked.children.size()>6) for (const auto& row:checked.at(6).children)
             helpers.emplace(row.at(0).atom,&row);
         std::set<std::string> reached;
-        const auto visible=[&](auto&& self,const Node& expr)->void {
+        const auto visible=[&](auto&& self,const Node& expr,bool inWitness=false)->void {
             if (expr.is("c")) {
-                if (privateDefinitions.count(expr.at(1).atom)) visit(visit,expr);
+                if (inWitness || expr.at(1).atom.rfind("_private.",0)==0) visit(visit,expr);
             } else if (expr.is("a")) {
                 const auto& fn=expr.at(1);
-                self(self,fn);
+                self(self,fn,inWitness);
                 if ((fn.is("v") || fn.is("c")) && fn.children.size()>3) {
                     for (const auto& position:fn.at(3).children) {
                         const auto& digits=position.atom;
@@ -925,14 +925,14 @@ std::size_t writePaperDefinitions(std::ostream& output, const Node& checked, con
                         const auto end=digits.data()+digits.size();
                         const auto result=std::from_chars(digits.data(),end,index);
                         if (result.ec==std::errc{} && result.ptr==end && index<expr.children.size()-2)
-                            self(self,expr.at(2+index));
+                            self(self,expr.at(2+index),inWitness);
                     }
-                } else for (std::size_t i=2;i<expr.children.size();++i) self(self,expr.at(i));
+                } else for (std::size_t i=2;i<expr.children.size();++i) self(self,expr.at(i),inWitness);
             } else if (expr.is("q") || expr.is("l") || expr.is("t")) {
-                self(self,expr.at(3));
-                self(self,expr.at(4));
-                if (expr.is("t")) self(self,expr.at(5));
-            } else if (expr.is("proj")) self(self,expr.at(3));
+                self(self,expr.at(3),inWitness);
+                self(self,expr.at(4),inWitness);
+                if (expr.is("t")) self(self,expr.at(5),inWitness);
+            } else if (expr.is("proj")) self(self,expr.at(3),inWitness);
         };
         const auto walk=[&](auto&& self,const Node& node)->void {
             if (node.is("p")) {
@@ -951,8 +951,8 @@ std::size_t writePaperDefinitions(std::ostream& output, const Node& checked, con
             } else if (node.is("a")) {
                 self(self,node.at(1));
                 // A constructive witness is printed even for a constant predicate.
-                if (head(node)=="Exists.intro" && node.children.size()==6) visible(visible,node.at(4));
-                if (head(node)=="Nonempty.intro" && node.children.size()==4) visible(visible,node.at(3));
+                if (head(node)=="Exists.intro" && node.children.size()==6) visible(visible,node.at(4),true);
+                if (head(node)=="Nonempty.intro" && node.children.size()==4) visible(visible,node.at(3),true);
                 std::vector<const Node*> premises;
                 if (proofArguments(node,premises))
                     for (const auto* premise:premises) self(self,*premise);
@@ -986,7 +986,7 @@ std::size_t writePaperDefinitions(std::ostream& output, const Node& checked, con
         for (std::size_t i=0; i<equations.size(); ++i) {
             const auto& equation = equations[i];
             auto line = decision ? std::optional<std::string>(decision->second) : std::nullopt;
-            if (!line && !statementDefinitions.count(name) && privateDefinitions.count(name))
+            if (!line && !statementDefinitions.count(name) && name.rfind("_private.",0)==0)
                 line=describeCheckedRationalQuotient(equation);
             if (!line) line=describeCheckedStatement(equation,true);
             if (!line) { missing = true; continue; }
