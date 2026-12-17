@@ -1,8 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
-project(lean_to_latex VERSION 0.1.0 LANGUAGES CXX)
+project(lean_to_latex VERSION 0.2.0 LANGUAGES CXX)
 
 add_executable(lean-to-latex
   src/main.cpp
+  src/cli/portable.cpp
+  src/cli/process.cpp
   src/document/chapter.cpp
   src/document/proof_graph.cpp
   src/document/tex_source.cpp
@@ -25,9 +27,11 @@ else()
   target_compile_options(lean-to-latex PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 if(MINGW)
-  target_link_options(lean-to-latex PRIVATE -municode)
+  target_link_options(lean-to-latex PRIVATE -municode -static)
 endif()
 
 install(TARGETS lean-to-latex RUNTIME DESTINATION bin)
 install(FILES Adapter.lean lean-toolchain proofs/Development.lean LICENSE
         DESTINATION share/lean-to-latex)
+install(DIRECTORY skills/lean-to-latex DESTINATION share/lean-to-latex/skills
+        FILES_MATCHING PATTERN "SKILL.md" PATTERN "openai.yaml")

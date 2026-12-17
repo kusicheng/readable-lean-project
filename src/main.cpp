@@ -1,3 +1,4 @@
+#include "cli/portable.hpp"
 #include "narration/narration.hpp"
 #include "document/proof_graph.hpp"
 #include "document/tex_source.hpp"
@@ -15,6 +16,12 @@
 
 namespace {
 constexpr char usage[] =
+    "Portable package (trusted Lean inputs only):\n"
+    "  lean-to-latex explain FILE.lean [--out NEW_DIR] [--json]\n"
+    "  lean-to-latex paper FILE.lean [--out NEW_DIR] [--json] [--offline]\n"
+    "  Both accept --project LAKE_DIR, --focus NAME, --paper TITLE, --chapter FILE,\n"
+    "  --abstract-file FILE, --proof-budget N, --threshold N, --prune or --no-prune.\n"
+    "  lean-to-latex install-skill codex|claude|both [--project DIR]\n\n"
     "Usage: lean-to-latex INPUT.json OUTPUT.tex [--chapter FILE | --paper TITLE | --outline]\n"
     "       lean-to-latex --list-chapter FILE\n"
     "       lean-to-latex --help | --version\n"
@@ -79,6 +86,12 @@ int main(int argc, char* argv[]) {
             return argv[index];
 #endif
         };
+        if (argc >= 2 && (argument(1) == "explain" || argument(1) == "paper" ||
+                          argument(1) == "install-skill")) {
+            std::vector<std::string> args;
+            for (int i = 1; i < argc; ++i) args.push_back(argument(i));
+            return portable::run(args);
+        }
         if (argc == 2 && argument(1) == "--version") {
             std::cout << "lean-to-latex " LEAN_TO_LATEX_VERSION "\n";
             return 0;

@@ -12,6 +12,8 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from package_clients import build as build_clients
+
 
 ROOT = Path(__file__).resolve().parents[1]
 LEAN_TAG = (ROOT / "lean-toolchain").read_text(encoding="utf-8").strip().split(":")[1]
@@ -71,7 +73,7 @@ def executable(directory, name):
     return directory / (name + ".exe" if os.name == "nt" else name)
 
 
-def smoke_test(package, work):
+def smoke_test(package, work, offline):
     data = package / "share" / "lean-to-latex"
     compiler = executable(package / "bin", "lean-to-latex")
     lean = executable(package / "toolchains" / "lean" / "bin", "lean")
@@ -93,15 +95,20 @@ def smoke_test(package, work):
     latex = (work / "divisibility.tex").read_bytes()
     if latex != (work / "repeated.tex").read_bytes() or b"\\begin{proof}" not in latex:
         raise RuntimeError("Packaged translation did not yield stable LaTeX proofs")
-    run(tectonic, "divisibility.tex", cwd=work)
+    run(tectonic, *(["--only-cached"] if offline else []), "divisibility.tex", cwd=work)
     if not (work / "divisibility.pdf").read_bytes().startswith(b"%PDF-"):
         raise RuntimeError("Packaged Tectonic did not produce a PDF")
     run(sys.executable, "-B", ROOT / "tests" / "verify_issue_regressions.py",
         "--compiler", compiler, "--lean", lean, "--tectonic", tectonic,
-        "--adapter", data / "Adapter.lean", cwd=work)
+        "--adapter", data / "Adapter.lean", *(["--only-cached"] if offline else []), cwd=work)
+    run(sys.executable, "-B", ROOT / "tests/packaging/verify_portable.py", package,
+        *(["--offline"] if offline else []), cwd=work)
+    if os.environ.get("GITHUB_ACTIONS") or shutil.which("node"):
+        run("node", ROOT / "tests/packaging/verify_editor.js", ROOT / "editors/vscode/extension.js",
+            compiler, work / "editor", cwd=work)
 
 
-def package(build, output, downloads):
+def package(build, output, downloads, offline=False):
     system = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[platform.system()]
     arch = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64", "arm64": "arm64"}[
         platform.machine().lower()
@@ -116,6 +123,12 @@ def package(build, output, downloads):
     lean_base = f"https://github.com/leanprover/lean4/releases/download/{LEAN_TAG}"
     tex_base = f"https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40{TECTONIC_VERSION}"
     downloads.mkdir(parents=True, exist_ok=True)
+    if offline:
+        for name in (lean_file, tectonic_name, f"lean-{LEAN_VERSION}-LICENSE", f"lean-{LEAN_VERSION}-LICENSES"):
+            if not (downloads / name).is_file():
+                raise RuntimeError(f"Missing cached dependency {name}")
+        if (downloads / lean_file).stat().st_size != lean_size or sha256(downloads / tectonic_name) != tectonic_digest:
+            raise RuntimeError("Cached toolchain verification failed")
     lean_archive = download(f"{lean_base}/{lean_file}", downloads / lean_file, size=lean_size)
     tex_archive = download(f"{tex_base}/{tectonic_name}", downloads / tectonic_name, digest=tectonic_digest)
 
@@ -134,6 +147,12 @@ def package(build, output, downloads):
             raise RuntimeError(f"Tag {tag} does not match compiler version {version}")
 
         staged_package = stage.rename(temp / f"lean-to-latex-{version}-{target}")
+        _, editor = build_clients(output)
+        shutil.copyfile(editor, staged_package / editor.name)
+        binary = executable(staged_package / "bin", "lean-to-latex")
+        binary.chmod(0o555)
+        (staged_package / "COMPILER.sha256").write_text(
+            f"{sha256(binary)}  bin/{binary.name}\n", encoding="ascii")
         shutil.copyfile(ROOT / "docs" / "installation.md", staged_package / "INSTALL.md")
         toolchains = staged_package / "toolchains"
         extract(lean_archive, toolchains)
@@ -151,7 +170,10 @@ def package(build, output, downloads):
             run("cmake", "-E", "tar", "czf", archive, staged_package.name, cwd=temp)
         unpacked = temp / "clean"
         extract(archive, unpacked)
-        smoke_test(unpacked / staged_package.name, temp / "smoke")
+        clean = unpacked / staged_package.name
+        if sha256(executable(clean / "bin", "lean-to-latex")) != sha256(binary):
+            raise RuntimeError("Extracted compiler checksum mismatch")
+        smoke_test(clean, temp / "smoke", offline)
         release_asset = output / archive.name
         archive.replace(release_asset)
         print(f"Verified {release_asset.name} ({release_asset.stat().st_size:,} bytes)")
@@ -162,5 +184,6 @@ if __name__ == "__main__":
     parser.add_argument("--build", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--downloads", type=Path, required=True)
+    parser.add_argument("--offline", action="store_true", help="Use cached toolchains and TeX resources")
     args = parser.parse_args()
-    package(args.build.resolve(), args.output.resolve(), args.downloads.resolve())
+    package(args.build.resolve(), args.output.resolve(), args.downloads.resolve(), args.offline)

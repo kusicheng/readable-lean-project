@@ -1,0 +1,74 @@
+{
+  "name": "lean-to-latex",
+  "displayName": "Lean to LaTeX",
+  "publisher": "kusicheng",
+  "version": "0.2.0",
+  "description": "Explain checked Lean proofs and build editable LaTeX papers and PDFs locally.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kusicheng/readable-lean-project.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "leanToLatex.explain",
+        "title": "Lean to LaTeX: Explain Proof"
+      },
+      {
+        "command": "leanToLatex.paper",
+        "title": "Lean to LaTeX: Build Paper (PDF)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "leanToLatex.explain",
+          "when": "resourceExtname == .lean",
+          "group": "navigation@10"
+        },
+        {
+          "command": "leanToLatex.paper",
+          "when": "resourceExtname == .lean",
+          "group": "navigation@11"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Lean to LaTeX",
+      "properties": {
+        "leanToLatex.compilerPath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "Absolute path to the native lean-to-latex 0.2.0 executable. Defaults to PATH."
+        },
+        "leanToLatex.useLake": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use the containing trusted workspace folder as the Lake project root."
+        },
+        "leanToLatex.offline": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use only cached Tectonic resources when building PDFs."
+        }
+      }
+    }
+  }
+}

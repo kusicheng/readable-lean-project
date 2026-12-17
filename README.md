@@ -4,7 +4,13 @@ Lean to LaTeX compiles checked Lean proofs into deterministic English and LaTeX 
 
 ## Quickstart
 
-Download and extract the package for your machine. It includes Lean 4.19.0, the compiler, Tectonic, and an example that produces a PDF of three divisibility proofs. [Download 0.1.0](https://github.com/kusicheng/readable-lean-project/releases/tag/v0.1.0) · [Installation and first run](docs/installation.md)
+Extract the [0.2.0 package for your machine](https://github.com/kusicheng/readable-lean-project/releases/tag/v0.2.0). Run this command in the extracted folder to build a PDF of three divisibility proofs.
+
+```sh
+./bin/lean-to-latex paper share/lean-to-latex/Development.lean
+```
+
+[Installation and first run](docs/installation.md) · [Codex and Claude Code skill 0.1.0](docs/installation.md#codex-and-claude-code) · [VS Code](docs/installation.md#vs-code) · [Try online](https://kevincheng.web.illinois.edu/lean-to-latex/)
 
 ## Core usage
 
@@ -19,8 +25,8 @@ Optional abstract drafting uses your OpenAI, OpenRouter or Claude API key. The c
 ## Documentation & architecture
 
 - `Adapter.lean` checks the input in its Lean project and exports declarations and proof evidence.
-- `src/main.cpp` is the CLI entry point. `src/document/` handles layout, headings, citations, and proof selection.
+- `src/main.cpp` handles compiler flags. `src/cli/` runs the portable tools. `skills/` and `editors/vscode/` provide the client integrations.
 - `src/expressions/` reads and formats checked expressions. `src/proofs/` interprets and scores proof steps. `src/narration/` writes the English and LaTeX.
-- `proofs/` holds sample Lean inputs, `papers/` holds generated articles, and `tests/` checks their reproduction.
+- `src/document/` lays out the article. `proofs/` holds example inputs, `papers/` holds generated articles, and `tests/` checks their reproduction.
 
 [Examples](docs/examples.md) · [Configuration](docs/configuration.md) · [Create and import chapters](docs/chapter-imports.md) · [Pruning engine](docs/pruning-engine.md) · [Controlled English](docs/controlled-english.md) · [Coverage and grading](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [Contributors](CONTRIBUTORS.md)

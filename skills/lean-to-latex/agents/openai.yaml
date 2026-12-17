@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lean to LaTeX"
+  short_description: "Trace Lean proofs and build editable papers"
+  default_prompt: "Use $lean-to-latex to explain this Lean theorem and prepare a paper from its checked proof."
