@@ -23,8 +23,9 @@ PROVIDERS = {
     "anthropic": ("https://api.anthropic.com/v1/messages", "ANTHROPIC_API_KEY"),
 }
 RESULT = re.compile(
-    r"^\\begin\{(?P<role>theorem|lemma|corollary)\}(?P<caption>[^\n]*?)"
-    r"\\label\{theorem:(?P<number>[1-9]\d*)\}\n",
+    r"^\\begin\{(?P<role>theorem|lemma|corollary)\}"
+    r"(?P<caption>\[\{[\s\S]*?\}\])?"
+    r"\s*\\label\{theorem:(?P<number>[1-9]\d*)\}\n",
     re.MULTILINE,
 )
 PROOF = re.compile(r"\s*\\begin\{proof\}\n(.*?)^\\end\{proof\}$", re.MULTILINE | re.DOTALL)
@@ -33,6 +34,10 @@ PENDING = "An explanation of this step is pending."
 
 def extract_context(paper):
     """Read compiler-marked result blocks and use proof bodies to check completeness only."""
+    # The source formatter indents environments and uses a comment to wrap
+    # adjacent commands without adding a TeX space.
+    paper = re.sub(r"(?<!\\)%\r?\n[ \t]*", "", paper)
+    paper = re.sub(r"(?m)^[ \t]+", "", paper)
     title = re.search(r"^\\title\{(.*)\}$", paper, re.MULTILINE)
     if title is None or not re.search(r"^\\maketitle$", paper, re.MULTILINE):
         raise ValueError("Expected a generated LaTeX paper with a title")
@@ -46,11 +51,11 @@ def extract_context(paper):
         proof = PROOF.match(remainder)
         if not end or not statement.strip() or proof is None:
             continue
-        if PENDING in proof[1] or "could not be rendered" in statement:
+        if PENDING in " ".join(proof[1].split()) or "could not be rendered" in " ".join(statement.split()):
             continue
         result = {"result": f"{role.title()} {number}", "statement_latex": statement.strip()}
-        if caption.startswith("[{") and caption.endswith("}]"):
-            result["caption_latex"] = caption[2:-2]
+        if caption:
+            result["caption_latex"] = " ".join(caption[2:-2].split())
         results.append(result)
     if not results:
         raise ValueError("The paper has no complete numbered results for an abstract")

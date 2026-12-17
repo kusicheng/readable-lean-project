@@ -137,6 +137,7 @@ struct RewriteReasons {
     std::vector<std::string> bijections;
     std::size_t identities = 0;
     std::size_t arguments = 0;
+    std::set<std::string> routine;
 };
 
 // These NormNum certificates reduce natural numerals by definition. A local
@@ -529,9 +530,11 @@ bool equalityEvidence(const Node& expr, const Context& ctx, std::set<std::string
 class ProofWriter {
 public:
     ProofWriter(const Node& input, const std::map<std::string,std::string>& earlier,
-                const DefinitionRules& definitions, bool compact, const std::map<std::string,std::string>& auxiliary)
+                const DefinitionRules& definitions, bool compact, const std::map<std::string,std::string>& auxiliary,
+                const std::map<std::string,std::string>* readerReferences, std::string rewritePrefix)
         : earlier_(earlier), compact_(compact), definitions_(definitions), auxiliary_(auxiliary),
-          definitionCatalog_(input.children.size() > 4 ? &input.at(4) : nullptr) {
+          definitionCatalog_(input.children.size() > 4 ? &input.at(4) : nullptr), readerReferences_(readerReferences),
+          rewritePrefix_(std::move(rewritePrefix)) {
         for (const auto& [name,equation] : definitions)
             signatures_.emplace(name,equation.type);
         for (const auto& record : input.at(0).children) {
@@ -574,6 +577,7 @@ public:
     }
     std::set<std::string> used;
     std::string failure;
+    RewriteNotes rewriteNotes;
 
 private:
     const std::map<std::string,std::string>& earlier_;
@@ -581,6 +585,8 @@ private:
     const DefinitionRules& definitions_;
     const std::map<std::string,std::string>& auxiliary_;
     const Node* definitionCatalog_;
+    const std::map<std::string,std::string>* readerReferences_;
+    const std::string rewritePrefix_;
     std::map<std::string,const Node*> library_;
     std::map<std::string,const Node*> signatures_;
     std::map<std::string,const Node*> helpers_;
@@ -1251,12 +1257,13 @@ private:
     }
 
     std::string specialization(const std::string& name, const Node& app, const Context& ctx,
-                               bool showGivenObjects = false) const {
+                               bool showGivenObjects = false, std::string_view conclusion = {}) const {
         const auto it = signatures_.find(name);
         if (!app.is("a") || it == signatures_.end()) return {};
         Names names;
         const Node* binder = it->second;
         std::string parameters;
+        const auto displayed = readerReferences_ && !showGivenObjects ? withoutLayout(std::string(conclusion)) : "";
         for (std::size_t i=2; i<app.children.size() && binder->is("q"); ++i) {
             const auto& arg = app.at(i);
             const auto formal = checkedBinderName(names,binder->at(1).atom,binder->at(2).atom);
@@ -1265,7 +1272,11 @@ private:
             const bool wholeCarrier = head(arg) == "Finset.univ" || head(arg) == "Set.univ";
             if (explicitValue || specializedType || wholeCarrier) {
                 auto actual = checkedFormula(arg,ctx.names);
-                if (actual && (*actual != formal || (showGivenObjects && explicitValue))) {
+                // A compound argument printed in full in the derived formula
+                // already identifies the specialization for the reader.
+                const bool visible = actual && !displayed.empty() && explicitValue && !specializedType &&
+                    !wholeCarrier && term(arg).is("a") && displayed.find(withoutLayout(*actual)) != std::string::npos;
+                if (actual && !visible && (*actual != formal || (showGivenObjects && explicitValue))) {
                     parameters += parameters.empty() ? " with " : " and ";
                     // The formal belongs to the cited result. A local namesake
                     // can also occur in the conclusion, outside the argument.
@@ -1357,7 +1368,7 @@ private:
         if (it == library_.end() || selected_.count(name) || !describeCheckedStatement(it->second->at(1)))
             return std::nullopt;
         used.insert(name);
-        return prerequisiteReference(*it->second);
+        return readerReferences_ ? readerReferences_->at(name) : prerequisiteReference(*it->second);
     }
 
     std::optional<std::string> cardinalityBijection(const Node& app, const Context& ctx) const {
@@ -1834,6 +1845,12 @@ private:
                 if (!source) return fail("unavailable rewriting premise " +
                     (name.empty() ? "[" + raw.at(0).atom + "]" : name));
                 reason = *source;
+                if (readerReferences_ && !earlier_.count(name) &&
+                    record_equality::call(raw, "Function.Surjective.forall", 5) &&
+                    premises == std::vector<const Node*>{&raw.at(5)}) {
+                    if (const auto map = formula(raw.at(4), ctx))
+                        reason += " (for each target value, choose a preimage under " + *map + ")";
+                }
                 const bool productEndpoint = name=="Finset.prod_range_succ";
                 if ((productEndpoint || name=="Finset.sum_range_succ") && raw.children.size()==6 && expr.is("p")) {
                     const auto& equation = term(expr.at(1));
@@ -1867,6 +1884,13 @@ private:
                 for (std::size_t i=0; i<conditions.size(); ++i)
                     reason += (i ? " and " : " (using ") + conditions[i];
                 if (!conditions.empty()) reason += ")";
+                // These rules assemble a checked logical rewrite. Their proof
+                // arguments still supply any substantive reasons and subproofs.
+                static const std::set<std::string> logicalRewrites{
+                    "forall_congr", "forall_congr'", "forall_const", "implies_true", "true_implies"
+                };
+                if (!rewritePrefix_.empty() && conditions.empty() && library_.count(name) &&
+                    !earlier_.count(name) && logicalRewrites.count(name)) evidence.routine.insert(reason);
                 premises = std::move(otherPremises);
             }
         }
@@ -1933,20 +1957,35 @@ private:
         return false;
     }
 
-    static void finishRewrite(std::ostream& out, RewriteReasons& evidence, const std::string& conclusion, bool preceding) {
+    void finishRewrite(RewriteReasons& evidence, const std::string& conclusion, bool preceding) {
         auto& reasons = evidence.sources;
+        std::vector<std::string> routine;
+        if (!evidence.routine.empty()) {
+            reasons.erase(std::remove_if(reasons.begin(), reasons.end(), [&](const std::string& reason) {
+                if (!evidence.routine.count(reason)) return false;
+                routine.push_back(reason);
+                return true;
+            }), reasons.end());
+        }
         const auto group = [&](std::size_t count, const char* singular, const char* plural) {
             if (count == 1) reasons.push_back(std::string("the ") + singular + " established above");
             if (count > 1) reasons.push_back("the " + (count == 2 ? "two" : std::to_string(count)) + " " + plural + " established above");
         };
         group(evidence.identities, "identity", "identities");
         group(evidence.arguments, "auxiliary result", "auxiliary results");
-        out << (reasons.empty() ? "Simplifying by definition" : "Rewriting with ");
+        if (!reasons.empty()) prose_ << "Rewriting with ";
+        else prose_ << (routine.empty() ? "Simplifying by definition" : "Simplifying the logical conditions");
         for (std::size_t i=0; i<reasons.size(); ++i) {
-            if (i) out << (i+1 == reasons.size() ? " and " : ", ");
-            out << reasons[i];
+            if (i) prose_ << (i+1 == reasons.size() ? " and " : ", ");
+            prose_ << reasons[i];
         }
-        out << (preceding ? " in the preceding result gives " : " gives ") << conclusion << ".\n";
+        prose_ << (preceding ? " in the preceding result gives " : " gives ") << conclusion;
+        if (!routine.empty()) {
+            auto destination = rewritePrefix_ + std::to_string(rewriteNotes.size() + 1);
+            prose_ << " (" << paperLink(destination, "rewrite details") << ')';
+            rewriteNotes.push_back({std::move(destination), std::move(routine)});
+        }
+        prose_ << ".\n";
     }
 
     // Equivalence of two equations alone does not authorize rewriting their
@@ -1966,6 +2005,43 @@ private:
         const auto& motive = term(proof->at(6));
         return motive.is("l") && head(motive.at(4))=="Eq" && term(motive.at(4)).children.size()==5 &&
                sameKernelTerm(argument(motive.at(4),0),argument(before,0));
+    }
+
+    // A calculation of a = b can be wrapped in a proof that (a = b) = True.
+    // Check the wrapper's endpoints, fixed operand and reflexive tail before
+    // presenting the calculation at the underlying equality's level.
+    std::optional<bool> equalityToTruth(const Node& certificate, const Node& expected, const Context& ctx) {
+        const auto& chain = term(certificate);
+        if (!record_equality::call(chain, "Eq.trans", 6) || !propositionType(chain.at(2)) ||
+            !record_equality::call(expected, "Eq", 3) || !propositionType(expected.at(2)) ||
+            head(chain.at(5)) != "True" || !sameKernelTerm(chain.at(5), expected.at(4)) ||
+            (!sameKernelTerm(expected.at(3), chain.at(3)) &&
+             !sameKernelTerm(expected.at(3), chain.at(3), ctx.statementToProofBinders))) return {};
+
+        const auto& original = term(chain.at(3));
+        const auto& reflexive = term(chain.at(4));
+        const auto& congruence = term(chain.at(6));
+        const auto& closing = term(chain.at(7));
+        if (!record_equality::call(original, "Eq", 3) || !record_equality::call(reflexive, "Eq", 3) ||
+            !record_equality::call(congruence, "congrArg", 6) || !record_equality::call(closing, "eq_self", 2) ||
+            !leftCongruence(chain.at(6), original, reflexive)) return {};
+
+        const auto& type = original.at(2);
+        const auto& left = original.at(3);
+        const auto& right = original.at(4);
+        const auto& motive = term(congruence.at(6));
+        const auto& motiveBody = term(motive.at(4));
+        const auto& variable = term(motiveBody.at(3));
+        const auto& proof = congruence.at(7);
+        if (!sameKernelTerm(reflexive.at(2), type) || !sameKernelTerm(reflexive.at(3), right) ||
+            !sameKernelTerm(reflexive.at(4), right) || !sameKernelTerm(closing.at(2), type) ||
+            !sameKernelTerm(closing.at(3), right) || !sameKernelTerm(congruence.at(2), type) ||
+            !propositionType(congruence.at(3)) || !sameKernelTerm(congruence.at(4), left) ||
+            !sameKernelTerm(congruence.at(5), right) || !sameKernelTerm(motive.at(3), type) ||
+            !sameKernelTerm(motiveBody.at(2), type) || !variable.is("v") ||
+            variable.at(1).atom != motive.at(1).atom ||
+            !proof.is("p") || !sameKernelTerm(proof.at(1), original)) return {};
+        return derive(proof, &original, ctx, true);
     }
 
     // A sequence of rewrites on the left of an equality is a calculation.
@@ -2019,7 +2095,7 @@ private:
         for (const auto& [certificate,identity] : steps) {
             RewriteReasons evidence;
             if (!rewriteEvidence(*certificate,ctx,evidence)) return false;
-            finishRewrite(prose_,evidence,identity,false);
+            finishRewrite(evidence,identity,false);
         }
         return true;
     }
@@ -2195,7 +2271,7 @@ private:
             }
         }
         if (preceding && originalType && showDenominatorStep(cert,*originalType,ctx,goal,&evidence)) return true;
-        finishRewrite(prose_,evidence,justPrintedEquation ? "the same displayed equality" : goal,preceding);
+        finishRewrite(evidence,justPrintedEquation ? "the same displayed equality" : goal,preceding);
         return true;
     }
 
@@ -2345,6 +2421,9 @@ private:
     bool deriveStep(const Node& expr, const Node* expected, Context ctx, bool narrateBinders) {
         const auto& raw = term(expr);
         if (!expected && expr.is("p")) expected = &expr.at(1);
+        if (readerReferences_ && compact_ && expected) {
+            if (const auto grouped = equalityToTruth(expr, *expected, ctx)) return *grouped;
+        }
         if (ring_equality::certificate(expr) && expected &&
             (sameKernelTerm(*expected,expr.at(1)) || sameKernelTerm(*expected,expr.at(1),ctx.statementToProofBinders))) {
             std::vector<const Node*> indeterminates;
@@ -2674,7 +2753,7 @@ private:
         if (signReduction && !record_equality::call(raw, "Int.wlog_sign", 4))
             return fail("incomplete integer sign reduction");
         if (earlier != earlier_.end())
-            reason = "By " + earlier->second + specialization(name,raw,ctx);
+            reason = "By " + earlier->second + specialization(name,raw,ctx,false,*goal);
         else if (rule != rules.end()) {
             reason = rule->second.reason;
             branches = rule->second.branches;
@@ -2697,7 +2776,9 @@ private:
             reason = "By " + eq->second.reference;
         } else if (library_.count(name) && !selected_.count(name)) {
             if (!describeCheckedStatement(library_.at(name)->at(1))) return fail("unrendered prerequisite " + name);
-            reason = "By " + prerequisiteReference(*library_.at(name)) + specialization(name,raw,ctx);
+            const auto reference = readerReferences_ ? readerReferences_->at(name) :
+                prerequisiteReference(*library_.at(name));
+            reason = "By " + reference + specialization(name,raw,ctx,false,*goal);
             used.insert(name);
         } else if (fn.is("v") && ctx.assumptions.count(fn.at(1).atom)) {
             reason = fn.at(1).atom == ctx.inductionHypothesis ? "Applying the induction hypothesis" :
@@ -2753,6 +2834,35 @@ private:
             if (!proofArguments(raw, premises)) return false;
             if (signReduction && premises != std::vector<const Node*>{&raw.at(3), &raw.at(4)})
                 return fail("missing sign symmetry or the nonnegative case");
+            // A cited result and the assumptions that license this application
+            // can be read together. A proof of any new premise stays separate.
+            const bool imported = rule == rules.end() && library_.count(name) && !selected_.count(name);
+            if (readerReferences_ && !premises.empty() && (earlier != earlier_.end() || imported)) {
+                std::vector<std::string> assumptions;
+                bool allLocal = true;
+                for (const auto* premise : premises) {
+                    const auto& local = term(*premise);
+                    if (!local.is("v") || !ctx.assumptions.count(local.at(1).atom)) {
+                        allLocal = false;
+                        break;
+                    }
+                    auto condition = ctx.assumptions.at(local.at(1).atom);
+                    if (local.at(1).atom == ctx.inductionHypothesis)
+                        condition = "the induction hypothesis " + condition;
+                    if (std::find(assumptions.begin(), assumptions.end(), condition) == assumptions.end())
+                        assumptions.push_back(std::move(condition));
+                }
+                if (allLocal) {
+                    prose_ << "Using ";
+                    for (std::size_t i = 0; i < assumptions.size(); ++i) {
+                        if (i) prose_ << (i + 1 == assumptions.size() ? " and " : ", ");
+                        prose_ << assumptions[i];
+                    }
+                    const auto& reference = earlier != earlier_.end() ? earlier->second : readerReferences_->at(name);
+                    prose_ << ", " << reference << specialization(name,raw,ctx,false,*goal) << " gives " << *goal << ".\n";
+                    return true;
+                }
+            }
             if (name == "Function.comp") std::reverse(premises.begin(), premises.end());
             if (name == "Nat.decreasingInduction'" && raw.children.size() == 8 && premises.size() == 3 &&
                 premises[0] == &raw.at(5) && premises[1] == &raw.at(6) && premises[2] == &raw.at(7))
@@ -2815,7 +2925,7 @@ private:
         }
         if (!compact_ && transport && originalType)
             showDenominatorStep(argument(raw,1),*originalType,ctx,*goal,nullptr);
-        if (earlier != earlier_.end() && !narrateBinders) {
+        if (earlier != earlier_.end() && !narrateBinders && !readerReferences_) {
             prose_ << "Apply " << earlier->second << specialization(name,raw,ctx) << ".\n";
             return true;
         }
@@ -2831,27 +2941,42 @@ private:
 std::optional<std::string> generalProof(const Node& record, const Node& input,
     const std::map<std::string, std::string>& earlierReferences,
     const DefinitionRules& definitions, std::set<std::string>& externalPremises, bool compact, std::string* failure,
-    std::size_t resultNumber) {
+    std::size_t resultNumber, const std::map<std::string,std::string>* readerReferences,
+    RewriteNotes* rewriteNotes) {
     std::map<std::string,std::string> references;
     std::vector<auxiliary::Lemma> lemmas;
+    RewriteNotes auxiliaryNotes;
+    const auto prefix = rewriteNotes ? "rewrite:" + std::to_string(resultNumber) + ":" : "";
     if (compact && resultNumber) {
         for (const auto* helper : auxiliary::repeated(record,input,definitions)) {
             if (auxiliary::incompatibleConclusion(*helper)) continue;
             const auto statement = describeCheckedStatement(helper->at(1));
             if (!statement) continue;
-            ProofWriter subproof(input,earlierReferences,definitions,compact,references);
+            ProofWriter subproof(input,earlierReferences,definitions,compact,references,readerReferences,
+                rewriteNotes ? prefix + "aux:" + std::to_string(lemmas.size()+1) + ":" : "");
             auto body = subproof.render(*helper);
             if (!body || std::count(body->begin(),body->end(),'\n')<6) continue;
             auto link = auxiliary::reference(resultNumber,lemmas.size()+1);
             references.emplace(helper->at(0).atom,link);
             lemmas.push_back({*statement,std::move(*body),std::move(subproof.used),link});
+            for (auto& note : subproof.rewriteNotes) auxiliaryNotes.push_back(std::move(note));
         }
     }
-    ProofWriter writer(input, earlierReferences, definitions, compact, references);
+    ProofWriter writer(input, earlierReferences, definitions, compact, references, readerReferences, prefix);
     auto proof = writer.render(record);
     if (proof) {
         externalPremises.insert(writer.used.begin(), writer.used.end());
-        if (!lemmas.empty()) return auxiliary::assemble(std::move(*proof),lemmas,resultNumber,externalPremises);
+        if (!lemmas.empty()) proof = auxiliary::assemble(std::move(*proof),lemmas,resultNumber,externalPremises);
+        if (rewriteNotes) {
+            const auto collect = [&](RewriteNotes& notes) {
+                for (auto& note : notes)
+                    if (proof->find(paperLink(note.destination, "rewrite details")) != std::string::npos)
+                        rewriteNotes->push_back(std::move(note));
+            };
+            // Speculative derivations and unused auxiliary proofs can discard earlier prose.
+            collect(auxiliaryNotes);
+            collect(writer.rewriteNotes);
+        }
     }
     else if (failure) *failure = writer.failure;
     return proof;

@@ -53,6 +53,7 @@ struct Chapter {
     std::vector<std::pair<std::string, std::string>> glossary;
     std::vector<Section> sections;
     bool automaticLayout = false;
+    bool reader = false;
 };
 
 Chapter readChapter(const std::filesystem::path& path);

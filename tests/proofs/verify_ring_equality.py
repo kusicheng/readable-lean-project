@@ -4,6 +4,7 @@ import copy
 import json
 import subprocess
 
+from tests.tex_content import read_tex
 from tests.verify import ROOT, PENDING, check
 
 
@@ -20,18 +21,20 @@ def verify_ring_equality(project, workspace, env, lake, compiler):
             node = node[4]
         return node
 
+    output = workspace / "ring-identities.tex"
+
     def render(data, complete):
         checked.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        output = workspace / "ring-identities.tex"
         result = subprocess.run([compiler, checked, output], cwd=workspace, env=env,
                                 capture_output=True, encoding="utf-8")
         check(result.returncode == (0 if complete == 2 else 1) and
               f"{complete}/2 proofs complete" in result.stderr, result.stderr)
-        article = output.read_text(encoding="utf-8")
+        article = read_tex(output)
         check(article.count(PENDING) == 2-complete, "Incorrect number of visible polynomial gaps")
         return article
 
     expanded = render(document, 2)
+    expanded_bytes = output.read_bytes()
     check("same 2 terms" in expanded and "both sides to zero" in expanded,
           "The proof must explain the polynomial calculation")
     # Reproduce the bounded-export representation of the very same checked equalities.
@@ -40,7 +43,8 @@ def verify_ring_equality(project, workspace, env, lake, compiler):
         proof = body(record)
         check(proof[2][1][:2] == ["c", "Mathlib.Tactic.Ring.of_eq"], "Missing original ring proof")
         proof[2] = ["ringEquality", "Mathlib.Tactic.Ring.of_eq"]
-    check(render(compact, 2) == expanded, "Compact and expanded certificates must agree")
+    render(compact, 2)
+    check(output.read_bytes() == expanded_bytes, "Compact and expanded certificates must agree")
 
     def change_equality(data, change):
         record = data[0][0]
@@ -96,7 +100,7 @@ def verify_gosper_certificate(workspace, env, compiler, data):
     packed.write_text(json.dumps(reduced, ensure_ascii=False), encoding="utf-8")
     unrelated = workspace / "catalan-unrelated.tex"
     subprocess.run([compiler, packed, unrelated], cwd=workspace, env=env, check=True, capture_output=True)
-    text = unrelated.read_text(encoding="utf-8")
+    text = read_tex(unrelated)
     check(r"\paragraph{Gosper" not in text and "splitter" not in text.split(r"\begin{proof}", 1)[0].lower(),
           f"The unrelated helper {gosper[0]} or a generated splitter appeared as a definition")
 
@@ -116,8 +120,8 @@ def verify_gosper_certificate(workspace, env, compiler, data):
     packed.write_text(json.dumps(altered_doc, ensure_ascii=False), encoding="utf-8")
     result = subprocess.run([compiler, packed, unrelated], cwd=workspace, env=env, capture_output=True)
     check(result.returncode in (0, 1), "Could not evaluate the altered coercion")
-    definition = next((line for line in unrelated.read_text(encoding="utf-8").splitlines()
-                       if line.startswith(r"\paragraph{Gosper")), "")
+    _, separator, remainder = read_tex(unrelated).partition(r"\paragraph{Gosper")
+    definition = remainder.split("\n\n", 1)[0] if separator else ""
     check(definition and r"In \(\mathbb{Q}\)" not in definition and "zero when its denominator" not in definition,
           "A nonstandard coercion was presented as the usual inclusion in the rationals")
 
@@ -135,7 +139,7 @@ def verify_gosper_certificate(workspace, env, compiler, data):
     output = workspace / "catalan-withheld-ring.tex"
     result = subprocess.run([compiler, damaged, output], cwd=workspace, env=env,
                             capture_output=True, encoding="utf-8")
-    proofs = output.read_text(encoding="utf-8").split(r"\begin{proof}")[1:]
+    proofs = read_tex(output).split(r"\begin{proof}")[1:]
     incomplete = [i for i, proof in enumerate(proofs, 1) if PENDING in proof.split(r"\end{proof}", 1)[0]]
     check(result.returncode == 1 and "10/14 proofs complete" in result.stderr and
           incomplete == [5, 6, 7, 8],

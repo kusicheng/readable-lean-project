@@ -7,6 +7,14 @@ import re
 import subprocess
 import tempfile
 
+if __package__:
+    from tests.tex_content import read_tex
+else:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from tex_content import read_tex
+
 
 SUMMARY = "Applying the same function to both sides of "
 
@@ -22,7 +30,7 @@ def render(compiler, checked, workspace, budget=None, expected=0):
     process = subprocess.run([compiler, checked, output, *options], capture_output=True,
                              encoding="utf-8", cwd=workspace)
     check(process.returncode == expected, process.stderr)
-    return re.findall(r"\\begin\{proof\}\n(.*?)\\end\{proof\}", output.read_text(encoding="utf-8"), re.S)
+    return re.findall(r"\\begin\{proof\}\s*(.*?)\\end\{proof\}", read_tex(output), re.S)
 
 
 def verify_fixture(compiler, checked, workspace):

@@ -89,6 +89,15 @@ class RefineAbstractTests(unittest.TestCase):
         for private in ("Private proof text", "unfinished statement", "Earlier editorial", "prerequisite text"):
             self.assertNotIn(private, preview.getvalue())
 
+    def test_formatted_paper(self):
+        formatted = PAPER.replace(
+            r"\begin{lemma}[{A doubled natural number}]\label{theorem:1}",
+            "\\begin{lemma}[{A doubled natural\n  number}]%\n  \\label{theorem:1}",
+        ).replace("An explanation of this step is pending.",
+                  "An explanation of this\n  step is pending.")
+        formatted = "\n".join("  " + line if line else "" for line in formatted.split("\n"))
+        self.assertEqual(refinement.extract_context(formatted), refinement.extract_context(PAPER))
+
     def test_three_provider_contracts(self):
         for provider, response in RESPONSES.items():
             with self.subTest(provider=provider):

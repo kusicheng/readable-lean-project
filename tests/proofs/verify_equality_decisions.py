@@ -4,6 +4,7 @@ import copy
 import json
 import subprocess
 
+from tests.tex_content import read_tex
 from tests.verify import ROOT, check
 
 
@@ -32,7 +33,7 @@ def verify_equality_decisions(project, workspace, env, lake, compiler):
         result = subprocess.run([compiler, input_file, output, "--paper", "Testing record equality"],
                                 cwd=workspace, env=env, capture_output=True, encoding="utf-8")
         check(result.returncode in (0, 1) and "4/4 proofs complete" in result.stderr, result.stderr)
-        article = output.read_text(encoding="utf-8")
+        article = read_tex(output)
         check(result.returncode == int(gap in article), "Incorrect status for incomplete record definitions")
         return article
 

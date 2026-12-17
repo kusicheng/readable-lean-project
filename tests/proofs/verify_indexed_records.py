@@ -2,8 +2,10 @@
 
 import copy
 import json
+import re
 import subprocess
 
+from tests.tex_content import read_tex
 from tests.verify import PENDING, ROOT, check
 from tests.proofs.verify_record_ext import application
 
@@ -54,7 +56,7 @@ def verify_indexed_record_controls(data, workspace, env, compiler, family, remai
         output = source.with_suffix(".tex")
         result = subprocess.run([compiler, source, output], cwd=workspace, env=env,
                                 capture_output=True, encoding="utf-8")
-        article = output.read_text(encoding="utf-8")
+        article = read_tex(output)
         check(result.returncode == 1 and f"{remaining}/{total} proofs complete" in result.stderr
               and article.count(PENDING) == total - remaining and "rewrite their common index" not in article,
               f"The damaged {family} proof must remain incomplete for {control}")
@@ -70,8 +72,10 @@ def verify_indexed_record_fixture(project, workspace, env, lake, compiler):
         output = workspace / "digit-rows.tex"
         result = subprocess.run([compiler, data, output, "--proof-budget", str(budget)],
                                 cwd=workspace, env=env, capture_output=True, encoding="utf-8")
-        article = output.read_text(encoding="utf-8")
-        explanation = next((s for s in article.splitlines() if "rewrite their common index" in s), "")
+        article = read_tex(output)
+        explanation = next((s for s in re.findall(
+            r"Compare the two records.*?The records therefore satisfy .*?\\\)\.", article, re.S)
+                            if "rewrite their common index" in s), "")
         check(result.returncode == 0 and "3/3 proofs complete" in result.stderr and PENDING not in article
               and all(word in explanation for word in ("length", "digits", "width", "proof irrelevance")),
               "Record equality must identify the length of the list as the common width")

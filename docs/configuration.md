@@ -43,9 +43,20 @@ The launcher uses the standard library and the Lean executable selected by Lake.
 | 1 | The compiler wrote a document with a visible gap in a proof or definition. Read standard error to locate it. |
 | 2 | An input, option or I/O error prevented normal compilation. |
 
-The compiler produces an article by default. Use `--paper TITLE` to give it a title. Results used to prove later statements can become lemmas. A direct consequence of earlier results can become a corollary. All three roles share a counter. Each citation names the earlier result and links to it. Named library prerequisites appear at the front of the paper.
+The compiler produces an article by default. Use `--paper TITLE` to give it a title. Results used to prove later statements can become lemmas. A direct consequence of earlier results can become a corollary. All three roles share a counter. Each citation names the earlier result and links to it. In the standard edition, named library prerequisites appear at the front of the paper.
 
 An automatic article uses a mathematical caption when it recognizes the statement or finds a conventional title in the source documentation. Otherwise the result opens with its number and checked statement. An explicit chapter layout can supply titles. Use `--outline` to reproduce the numbered steps in the original feasibility examples.
+
+## Edit the generated LaTeX
+
+Every generated LaTeX document uses two-space indentation for nested environments, starts prose sentences on separate source lines, and wraps the document body near 96 columns. Long citation identifiers stay intact. Source formatting runs automatically, including in the reader, chapter, and outline editions. Existing commands containing `--format-tex` remain valid. Save edits in a separate file so you can regenerate the original.
+
+~~~sh
+lean-to-latex checked.json manuscript.tex
+tectonic manuscript.tex
+~~~
+
+For editing an existing manuscript, `latexindent -o=tidy.tex manuscript.tex` writes an indented copy. The compiler's own formatter runs without an external dependency. The abstract drafting script also reads automatically formatted manuscripts. [latexindent manual](https://latexindentpl.readthedocs.io/en/stable/sec-how-to-use.html)
 
 ## Control the amount of detail
 
@@ -58,6 +69,14 @@ lean-to-latex checked.json custom.tex --paper "Homework" --proof-budget 30 --pro
 ~~~
 
 The default budget is 24. Above the budget the renderer groups supported operations into calculations. At or below it, the renderer uses expanded templates. It scores each theorem and each supported arithmetic tactic call separately. Earlier proved theorems retain their citations. `--threshold N` controls the size at which an uncited expression moves into display math. Its default is five mathematical expression nodes.
+
+Use `--reader` to read a paper straight through before opening its prerequisites. The proof links to the names of the facts it uses, states what follows from earlier results, and places the full prerequisite statements after the proofs. The reader edition defaults to a proof budget of zero. You can set a different budget with `--proof-budget N` and combine the edition with `--controlled-english` or `--focus NAME`.
+
+```bash
+lean-to-latex checked.json reader.tex --reader --controlled-english
+```
+
+In the reader edition, a checked calculation can stand in for the logical steps that turn its equality into a true proposition. A rule application can put its local hypotheses and conclusion in the same sentence. When the conclusion already prints a compound argument, the citation can give the conclusion directly. A grouped rewrite keeps substantive reasons in the paragraph and links to the routine quantifier and implication rewrites in the appendix. These changes apply according to the shape of the checked evidence.
 
 When a compact proof uses the same lengthy private argument more than once, the compiler can state and prove it as an auxiliary lemma. A candidate must have at least two uses, at least 24 applications in its proof, and at least six lines in its reconstructed derivation. Each use must satisfy the lemma's hypotheses. For example, “Auxiliary lemma 43.1” in the Dyck-word paper proves that converting a word to a tree and back returns the original word. Each use links to that proof. The expanded setting keeps the individual derivations. [Dyck-word PDF](../papers/mathlib-dyck-words.pdf) · [Selection rules](../src/proofs/auxiliary_lemmas.hpp)
 
@@ -123,7 +142,7 @@ To test the published PDFs, run `python3 -m tests.document.verify_pdf_navigation
 
 ## Regenerate a Mathlib paper's LaTeX
 
-The full-file Mathlib examples have published PDFs. Most of their LaTeX snapshots are recorded as SHA-256 digests. The whole-file verifier recreates the original LaTeX and checks the exact bytes against these digests. It prints the build directory that contains the generated files.
+The full-file Mathlib examples have published PDFs. Most of their LaTeX snapshots are recorded as SHA-256 digests. These digests cover the automatically formatted source. The whole-file verifier regenerates the source and checks its exact bytes against these digests. It prints the build directory that contains the generated files.
 
 To generate one paper, use its pinned Mathlib source and the exact title from the verifier. These commands run from the Mathlib 4.19 project and use the Bell paper as an example.
 

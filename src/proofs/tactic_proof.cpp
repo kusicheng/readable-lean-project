@@ -242,8 +242,10 @@ bool replacements(const Node& before, const Node& after, const std::vector<Evide
 class TacticWriter {
 public:
     TacticWriter(const Node& input, const std::map<std::string,std::string>& earlier,
-                 bool compact, std::size_t budget, const ProofWeights& weights)
-        : input_(input), earlier_(earlier), compact_(compact), budget_(budget), weights_(weights) {
+                 bool compact, std::size_t budget, const ProofWeights& weights,
+                 const std::map<std::string,std::string>* readerReferences)
+        : input_(input), earlier_(earlier), compact_(compact), budget_(budget), weights_(weights),
+          readerReferences_(readerReferences) {
         for (const auto& record : input.at(0).children) selected_.insert(record.at(0).atom);
         for (const auto& record : input.at(1).children)
             if (record.at(2).atom == "public") library_.emplace(record.at(0).atom, &record.at(1));
@@ -263,6 +265,7 @@ private:
     bool compact_;
     std::size_t budget_;
     const ProofWeights& weights_;
+    const std::map<std::string,std::string>* readerReferences_;
     std::map<std::string,const Node*> library_;
     std::set<std::string> selected_;
     std::ostringstream out_;
@@ -291,7 +294,8 @@ private:
             item.reference = prior->second;
         else if (library_.count(name) && !selected_.count(name) &&
                  describeCheckedStatement(*library_.at(name))) {
-            item.reference = numberedReference("Prerequisite~P",prerequisiteLabel(name));
+            item.reference = readerReferences_ ? readerReferences_->at(name) :
+                numberedReference("Prerequisite~P",prerequisiteLabel(name));
             item.external.insert(name);
         } else return std::nullopt;
         return item;
@@ -624,13 +628,14 @@ private:
 
 std::optional<std::string> tacticProof(const Node& record, const Node& input,
     const std::map<std::string,std::string>& earlierReferences, std::set<std::string>& externalPremises,
-    bool compact, std::size_t budget, const ProofWeights& weights, std::string* arithmeticCosts) {
+    bool compact, std::size_t budget, const ProofWeights& weights, std::string* arithmeticCosts,
+    const std::map<std::string,std::string>* readerReferences) {
     if (input.children.size() < 6 || !input.at(5).array) return std::nullopt;
     for (const auto& trace : input.at(5).children) {
         if (trace.at(0).atom != record.at(0).atom) continue;
         const auto tree = proofTree(trace, record.at(1));
         if (!tree) return std::nullopt;
-        TacticWriter writer(input, earlierReferences, compact, budget, weights);
+        TacticWriter writer(input, earlierReferences, compact, budget, weights, readerReferences);
         auto proof = writer.render(*tree);
         if (proof) {
             externalPremises.insert(writer.used.begin(), writer.used.end());

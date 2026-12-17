@@ -5,6 +5,7 @@ add_executable(lean-to-latex
   src/main.cpp
   src/document/chapter.cpp
   src/document/proof_graph.cpp
+  src/document/tex_source.cpp
   src/expressions/checked_expressions.cpp
   src/expressions/expressions.cpp
   src/narration/controlled_english.cpp

@@ -5,6 +5,7 @@ import json
 import shutil
 import subprocess
 
+from tests.tex_content import read_tex
 from tests.verify import PENDING, ROOT, check, run
 
 
@@ -23,7 +24,7 @@ def verify_property_patterns(workspace, env, lake, compiler):
         result = subprocess.run([compiler, data, output, "--paper", "Bounds", "--proof-budget", str(budget)],
                                 cwd=workspace, env=env, capture_output=True, encoding="utf-8")
         check(result.returncode == expected, result.stderr)
-        return output.read_text(encoding="utf-8"), result.stderr
+        return read_tex(output), result.stderr
 
     document = export("PropertyPatterns")
     matcher = document[2][0]

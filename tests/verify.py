@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -80,9 +81,9 @@ def experiment(workspace, env, lake, generator, policy_checks):
                 "--outline", "--threshold", str(threshold))
         low = (workspace / "threshold-0.tex").read_text(encoding="ascii")
         high = (workspace / "threshold-1000.tex").read_text(encoding="ascii")
-        earlier_references = [line for line in structured.splitlines() if r"\ref{theorem:" in line]
-        check(bool(earlier_references) and all(line in low and line in high
-              for line in earlier_references), "The threshold changed an earlier-theorem citation")
+        earlier_references = re.findall(r"\\ref\{theorem:\d+\}", structured)
+        check(bool(earlier_references) and all(reference in low and reference in high
+              for reference in earlier_references), "The threshold changed an earlier-theorem citation")
         check(low.count(r"\begin{equation}") > structured.count(r"\begin{equation}") > 0
               and r"\begin{equation}" not in high,
               "The threshold failed to change display for uncited expressions")

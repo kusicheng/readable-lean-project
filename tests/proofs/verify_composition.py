@@ -8,6 +8,7 @@ import re
 import subprocess
 import tempfile
 
+from tests.tex_content import read_tex
 from tests.verify import PENDING, ROOT, check
 
 
@@ -35,7 +36,7 @@ def verify(compiler, export, workspace):
     def render(path, status):
         result = subprocess.run([compiler, path, output], cwd=ROOT, encoding="utf-8", capture_output=True)
         check(result.returncode == status, f"Unexpected status from the Composition renderer\n{result.stderr}")
-        return output.read_text(encoding="utf-8"), result.stderr
+        return read_tex(output), result.stderr
 
     article, log = render(export, 0)
     check(PENDING not in article and f"{number_of_proofs}/{number_of_proofs} proofs complete" in log,

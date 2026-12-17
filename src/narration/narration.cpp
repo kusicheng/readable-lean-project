@@ -1,6 +1,7 @@
 #include "narration.hpp"
 #include "controlled_english.hpp"
 #include "document/paper_links.hpp"
+#include "document/reader_layout.hpp"
 #include "proofs/general_proof.hpp"
 #include "proofs/tactic_proof.hpp"
 #include "proofs/proof_cost.hpp"
@@ -81,8 +82,7 @@ struct Scope {
 struct Earlier {
     std::string name;
     Statement signature;
-    std::size_t ordinal;
-    std::string role;
+    std::string reference;
     const Node* type;
 };
 
@@ -243,7 +243,7 @@ std::string theoremReference(std::size_t ordinal, const std::string& role) {
 
 // Reserve a line of its own for a substantial formula at the end of a
 // theorem. Text-mode centering lets long sums wrap across the available width.
-std::string paperStatement(std::string description) {
+std::string paperStatement(std::string description, bool reader) {
     const auto math = description.rfind("\\(");
     if (math == std::string::npos || description.size()-math < 96 ||
         description.compare(description.size()-3,3,"\\).")!=0) return description;
@@ -251,7 +251,9 @@ std::string paperStatement(std::string description) {
                            description.compare(math-5,5,"then ")!=0))) return description;
     const auto formula = description.substr(math+2,description.size()-math-5);
     description.resize(math ? math-1 : 0);
-    return description + "\n\\begin{center}\n\\(\\displaystyle " + formula + ".\\)\n\\end{center}";
+    const std::string environment = reader ? "readerstatement" : "center";
+    return description + "\n\\begin{" + environment + "}\n\\(\\displaystyle " + formula +
+           ".\\)\n\\end{" + environment + "}";
 }
 
 void beginResult(std::ostream& out, const std::string& role, const std::string& title,
@@ -311,11 +313,11 @@ public:
     Narrator(std::ostream& out, std::ostream& diagnostics, Prerequisites& prerequisites,
              std::vector<const Prerequisite*>& used, const std::vector<Earlier>& earlier,
              const std::map<std::string, std::size_t>& documentTheorems, const Matchers& matchers,
-             const Terms& terms, std::size_t threshold, bool chapterStyle, bool paperStyle, bool compact)
+             const Terms& terms, std::size_t threshold, bool chapterStyle, bool paperStyle, bool compact, bool reader)
         : out_(out), diagnostics_(diagnostics), prerequisites_(prerequisites), used_(used),
           earlier_(earlier), documentTheorems_(documentTheorems), matchers_(matchers),
           terms_(terms), threshold_(threshold), chapterStyle_(chapterStyle), paperStyle_(paperStyle),
-          compact_(compact) {}
+          compact_(compact), reader_(reader) {}
 
     bool theorem(const Node& type, const Node& expression, const Statement& signature,
                  std::size_t ordinal, bool main, bool alternateProof, const std::string& role,
@@ -325,11 +327,11 @@ public:
                   << ordinal << "}\n";
         if (signature.supported()) {
             const auto text = describe(signature);
-            out_ << (paperStyle_ ? paperStatement(text) : text) << '\n';
+            out_ << (paperStyle_ ? paperStatement(text,reader_) : text) << '\n';
         }
         else {
             const auto checked = paperStyle_ ? describeCheckedStatement(type) : std::nullopt;
-            out_ << (checked ? paperStatement(*checked) : "The statement of this theorem could not be rendered.") << '\n';
+            out_ << (checked ? paperStatement(*checked,reader_) : "The statement of this theorem could not be rendered.") << '\n';
         }
         out_ << "\\end{" << role << "}\n\n\\begin{proof}\n";
         if (alternateProof) out_ << "\\textit{A separately checked proof is given here.}\n";
@@ -394,6 +396,7 @@ private:
     bool chapterStyle_;
     bool paperStyle_;
     bool compact_;
+    bool reader_;
     std::size_t missing_ = 0;
     std::size_t facts_ = 0;
 
@@ -470,9 +473,9 @@ private:
 
     Fact citeEarlier(const Earlier& earlier, const Math& claim, const Scope& scope, bool conclusion,
                      const Substitution& substitutions, const std::vector<std::string>& premises) {
-        auto citation = theoremReference(earlier.ordinal, earlier.role);
+        auto citation = earlier.reference;
         citation += instanceSuffix(earlier.signature, substitutions, scope, chapterStyle_, paperStyle_);
-        if (paperStyle_ && conclusion && same(claim,instantiatedConclusion(*earlier.type,substitutions))) {
+        if (paperStyle_ && !reader_ && conclusion && same(claim,instantiatedConclusion(*earlier.type,substitutions))) {
             out_ << "Apply " << citation;
             if (!premises.empty()) out_ << " using " << join(premises);
             out_ << ".\n";
@@ -730,7 +733,7 @@ private:
         for (const auto& known : earlier_) {
             if (known.name == name) {
                 signature = &known.signature;
-                reason = theoremReference(known.ordinal, known.role);
+                reason = known.reference;
                 break;
             }
         }
@@ -740,7 +743,7 @@ private:
                 !found->second.publicName || !found->second.signature.supported()) return {};
             signature = &found->second.signature;
             const auto key = prerequisiteLabel(name);
-            reason = compact_ ? paperLink(key,"\\emph{" + found->second.title + "}") :
+            reason = compact_ || reader_ ? paperLink(key,"\\emph{" + found->second.title + "}") :
                 numberedReference("Prerequisite~P",key);
             if (compact_ && (name == "Nat.add_le_add_left" || name == "Nat.add_le_add_right"))
                 reason = paperLink(key,"monotonicity of addition");
@@ -1194,7 +1197,21 @@ Result writeDocument(const Node& input, std::ostream& output, std::ostream& diag
         throw std::runtime_error("Expected ordered theorem records and a prerequisite catalog");
 
     const bool paper = chapter && chapter->paper;
+    const bool reader = paper && chapter->reader;
     Prerequisites prerequisites;
+    std::map<std::string,std::string> readerReferences;
+    static const std::map<std::string,std::string> readerTitles{
+        {"Function.Bijective.injective", "injectivity of a bijection"},
+        {"Function.Bijective.surjective", "surjectivity of a bijection"},
+        {"Function.Surjective.forall", "checking every value via a surjective map"},
+        {"List.count_map_of_injective", "preservation of counts under an injective map"},
+        {"SimpleGraph.Walk.support_map", "the vertex sequence of the image walk"},
+        {"forall_congr", "pointwise rewriting of a universal statement"},
+        {"forall_congr'", "pointwise rewriting of a universal statement"},
+        {"forall_const", "simplification of a constant universal statement"},
+        {"implies_true", "an implication with a true conclusion"},
+        {"true_implies", "an implication with a true premise"}
+    };
     const auto matchers = readMatchers(input);
     for (const auto& record : library.children) {
         const auto& name = record.at(0).atom;
@@ -1204,12 +1221,18 @@ Result writeDocument(const Node& input, std::ostream& output, std::ostream& diag
             const auto conventional = documentedTitle(record.at(3).atom);
             if (!conventional.empty()) title = escapeLatex(conventional);
         }
+        if (reader) {
+            const auto wording = readerTitles.find(name);
+            if (wording != readerTitles.end()) title = escapeLatex(wording->second);
+        }
         if (chapter) {
             const auto override = chapter->prerequisiteTitles.find(name);
             if (override != chapter->prerequisiteTitles.end()) title = escapeLatex(override->second);
         }
         prerequisites.emplace(name, Prerequisite{name, title, &record.at(1), statement(record.at(1)),
                                                   record.at(2).atom == "public"});
+        if (reader)
+            readerReferences.emplace(name, paperLink(prerequisiteLabel(name), "\\emph{" + title + "}"));
     }
     std::map<std::string, std::size_t> documentTheorems;
     const auto ordered = orderTheorems(input, chapter);
@@ -1221,6 +1244,7 @@ Result writeDocument(const Node& input, std::ostream& output, std::ostream& diag
     std::ostringstream definitions;
     DefinitionRules definedRules;
     std::set<std::string> externalPremises;
+    RewriteNotes rewriteNotes;
     std::map<std::string, const Selection*> selections;
     if (paper) {
         result.incompleteDefinitions = writePaperDefinitions(definitions,input,*chapter,definedRules);
@@ -1262,7 +1286,7 @@ Result writeDocument(const Node& input, std::ostream& output, std::ostream& diag
         if (paper) diagnostics << "  " << cost.describe() << (compact ? " (compact)\n" : " (expanded)\n");
         Narrator narrator(rendered, messages, prerequisites, used, earlier, documentTheorems,
                           matchers, chapter ? chapter->terms : defaults, threshold, chapter != nullptr,
-                          paper, compact);
+                          paper, compact, reader);
         ++result.theorems;
         bool complete = narrator.theorem(record.at(1), record.at(2), signature, result.theorems,
                                          section && section->main == name, !alternateName.empty(),
@@ -1270,15 +1294,18 @@ Result writeDocument(const Node& input, std::ostream& output, std::ostream& diag
         if (!complete && paper) {
             const auto description = describeCheckedStatement(record.at(1));
             std::set<std::string> candidates;
+            RewriteNotes candidateNotes;
             std::optional<std::string> proof;
             std::string arithmeticCosts;
             if (description) {
                 proof = tacticProof(record, input, earlierReferences, candidates, compact,
-                                   chapter->proofBudget, chapter->proofWeights, &arithmeticCosts);
+                                   chapter->proofBudget, chapter->proofWeights, &arithmeticCosts,
+                                   reader ? &readerReferences : nullptr);
                 if (!proof) {
                     std::string failure;
                     proof = generalProof(record, input, earlierReferences, definedRules, candidates, compact, &failure,
-                                         result.theorems);
+                                         result.theorems, reader ? &readerReferences : nullptr,
+                                         reader ? &candidateNotes : nullptr);
                     if (!proof && !failure.empty()) messages << "  General proof: " << failure << '\n';
                 }
             }
@@ -1296,25 +1323,33 @@ Result writeDocument(const Node& input, std::ostream& output, std::ostream& diag
                 messages.str("");
                 messages << arithmeticCosts;
                 beginResult(rendered, role, title, result.theorems);
-                rendered << paperStatement(*description) << "\n\\end{" << role << "}\n\n\\begin{proof}\n";
+                rendered << paperStatement(*description,reader) << "\n\\end{" << role << "}\n\n\\begin{proof}\n";
                 if (!alternateName.empty())
                     rendered << "\\textit{A separately checked proof is given here.}\n";
                 rendered << *proof << "\n\\end{proof}\n\n";
                 externalPremises.insert(candidates.begin(), candidates.end());
+                for (auto& note : candidateNotes) rewriteNotes.push_back(std::move(note));
                 complete = true;
             }
         }
         const auto resultText = rendered.str();
         const auto proofStart = resultText.find("\\begin{proof}\n");
-        if (controlledEnglish && proofStart != std::string::npos) {
+        if ((reader || controlledEnglish) && proofStart != std::string::npos) {
             const auto proseStart = proofStart + std::string_view("\\begin{proof}\n").size();
-            body << std::string_view(resultText).substr(0, proseStart)
-                 << controlledProofEnglish(std::string_view(resultText).substr(proseStart));
+            body << std::string_view(resultText).substr(0, proseStart);
+            const auto original = std::string_view(resultText).substr(proseStart);
+            if (reader) {
+                if (controlledEnglish) writeReaderProof(body, controlledProofEnglish(original));
+                else writeReaderProof(body, original);
+            } else body << controlledProofEnglish(original);
         } else body << resultText;
         diagnostics << messages.str();
         if (complete) {
-            if (signature.supported()) earlier.push_back({name, signature, result.theorems, role, &record.at(1)});
-            earlierReferences.emplace(name, theoremReference(result.theorems, role));
+            const auto reference = reader && !title.empty() ?
+                paperLink("theorem:" + std::to_string(result.theorems), "\\emph{" + escapeLatex(title) + "}") :
+                theoremReference(result.theorems, role);
+            if (signature.supported()) earlier.push_back({name, signature, reference, &record.at(1)});
+            earlierReferences.emplace(name, reference);
         } else ++result.incomplete;
     }
 
@@ -1338,6 +1373,7 @@ Result writeDocument(const Node& input, std::ostream& output, std::ostream& diag
                << "\\AddToHook{env/proof/begin}{\\raggedright}\n"
                << "\\setlength{\\emergencystretch}{\\linewidth}\n"
                << "\\title{" << escapeLatex(chapter->title) << "}\n\\author{}\n\\date{}\n";
+    if (reader) output << readerLayout;
     output << "\\begin{document}\n";
     if (chapter) {
         if (chapter->paper) {
@@ -1374,8 +1410,11 @@ Result writeDocument(const Node& input, std::ostream& output, std::ostream& diag
     } else {
         output << "\\section*{Proofs in elementary number theory}\n\n";
     }
+    if (reader) output << proofText;
     if (!used.empty() || !externalPremises.empty()) {
-        output << "\\subsection*{Prerequisites}\n\\begin{description}\n";
+        output << (reader ? "\\section*{Prerequisite details}" : "\\subsection*{Prerequisites}")
+               << "\n\\begin{description}\n";
+        if (reader) output << "\\raggedright\n";
         for (const auto& name : externalPremises) {
             auto& prerequisite = prerequisites.at(name);
             if (!prerequisite.ordinal) {
@@ -1395,7 +1434,22 @@ Result writeDocument(const Node& input, std::ostream& output, std::ostream& diag
         }
         output << "\\end{description}\n\n";
     }
-    output << proofText << "\\end{document}\n";
+    if (!rewriteNotes.empty()) {
+        output << "\\subsection*{Rewrite details}\n\\begin{description}\n\\raggedright\n";
+        std::size_t number = 0;
+        for (const auto& note : rewriteNotes) {
+            output << "\\item[\\paperlineanchor{" << note.destination << "}Rewrite " << ++number
+                   << "] The logical rewrites here use ";
+            for (std::size_t i = 0; i < note.reasons.size(); ++i) {
+                if (i) output << (i + 1 == note.reasons.size() ? " and " : ", ");
+                output << note.reasons[i];
+            }
+            output << ".\n";
+        }
+        output << "\\end{description}\n\n";
+    }
+    if (!reader) output << proofText;
+    output << "\\end{document}\n";
     return result;
 }
 

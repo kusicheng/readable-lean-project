@@ -2,8 +2,10 @@
 
 import copy
 import json
+import re
 import subprocess
 
+from tests.tex_content import read_tex
 from tests.verify import PENDING, ROOT, check
 
 
@@ -34,14 +36,15 @@ def verify_record_ext(project, workspace, env, lake, compiler):
                                  "--proof-budget", str(budget)], cwd=workspace, env=env,
                                 capture_output=True, encoding="utf-8")
         check(result.returncode == expected, result.stderr)
-        return output.read_text(encoding="utf-8"), result.stderr
+        return read_tex(output), result.stderr
 
     for budget in (0, 1000000):
         article, audit = render(original, 0, budget)
         check("15/15 proofs complete" in audit and PENDING not in article, audit)
         check("left and right subtrees" in article and article.count("Apply the induction hypothesis to") >= 2,
               "The tree and well-founded proofs should identify their two recursive cases")
-        comparisons = [line for line in article.splitlines() if line.startswith("Compare the two records")]
+        comparisons = re.findall(r"Compare the two records.*?The records therefore satisfy .*?\\\)\.",
+                                 article, re.S)
         check(len(comparisons) == 4 and
               any(all(field in line for field in ("left", "right", "proof irrelevance")) for line in comparisons) and
               any("row" in line and "column" in line and "proof irrelevance" not in line for line in comparisons) and

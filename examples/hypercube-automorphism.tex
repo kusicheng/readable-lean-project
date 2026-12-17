@@ -1,0 +1,1352 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsthm}
+\IfFileExists{hyperref.sty}{%
+  \IfFileExists{color.sty}{\usepackage{color}\definecolor{paperlinkblue}{rgb}{0.10,0.25,0.42}%
+    \usepackage[colorlinks=true,linkcolor=paperlinkblue]{hyperref}}{\usepackage[hidelinks]{hyperref}}%
+}{}
+\ifdefined\hyperlink
+  \newcommand{\paperanchor}[1]{\hypertarget{#1}{}}%
+  \newcommand{\paperlink}[2]{\hyperlink{#1}{\begin{NoHyper}#2\end{NoHyper}}}%
+\else
+  \ifdefined\pdfextension
+    \ifnum\outputmode>0
+      \def\paperdest{\pdfextension dest}\def\paperstart{\pdfextension startlink}%
+      \def\paperend{\pdfextension endlink}\def\papercolor{\pdfextension colorstack}%
+    \fi
+  \else\ifdefined\pdfstartlink
+    \ifnum\pdfoutput>0
+      \let\paperdest\pdfdest\let\paperstart\pdfstartlink\let\paperend\pdfendlink\let\papercolor\pdfcolorstack
+    \fi
+  \fi\fi
+  \ifdefined\paperdest
+    \newcommand{\paperanchor}[1]{\paperdest name{#1} xyz}%
+    \newcommand{\paperlink}[2]{\leavevmode\paperstart attr{/Border [0 0 0]} goto name{#1}%
+      \papercolor 0 push {0.10 0.25 0.42 rg 0.10 0.25 0.42 RG}#2\papercolor 0 pop\paperend}%
+  \else\ifdefined\XeTeXversion
+    \newcommand{\paperanchor}[1]{\special{pdf:dest (#1) [@thispage /XYZ null @ypos null]}}%
+    \newcommand{\paperlink}[2]{\leavevmode\special{pdf:bann << /Subtype /Link /Border [0 0 0] /A << /S /GoTo /D (#1) >> >>}%
+      \special{color push rgb 0.10 0.25 0.42}#2\special{color pop}\special{pdf:eann}}%
+  \else
+    \PackageError{lean-to-latex}{No PDF hyperlink backend available}{Use XeLaTeX, pdfLaTeX, LuaLaTeX, or install hyperref.}%
+  \fi\fi
+\fi
+\newcommand{\paperlineanchor}[1]{\raisebox{10pt}[0pt][0pt]{\paperanchor{#1}}}
+\DeclareRobustCommand{\paperresultname}[1]{\paperlineanchor{theorem:\arabic{theorem}}#1}
+\newtheoremstyle{paperresult}{8pt}{5pt}{\normalfont\raggedright}{}{\bfseries}{.}{\newline}{}
+\theoremstyle{paperresult}
+\newtheorem{theorem}{\paperresultname{Theorem}}
+\newcounter{paperpremise}
+\newtheorem{lemma}[theorem]{\paperresultname{Lemma}}
+\newtheorem{corollary}[theorem]{\paperresultname{Corollary}}
+\newcounter{definingequation}
+\newenvironment{proofstep}{\par\smallskip\ifdim\leftskip<3em\relax\advance\leftskip by 1em\relax\fi\noindent\ignorespaces}{\par\smallskip}
+\setlength{\textwidth}{6.5in}
+\setlength{\oddsidemargin}{0in}
+\AddToHook{env/proof/begin}{\raggedright}
+\setlength{\emergencystretch}{\linewidth}
+\title{Hypercube automorphisms}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\section*{Definitions}
+\paragraph{Cube vertex.} \par\noindent\refstepcounter{definingequation}\label{defeq:1}\paperlineanchor{defeq:1}\textup{(\paperlink{defeq:1}{D1})} Let \(k\) be a natural number. Then \(\operatorname{Cube\,Vertex}(k) = (\operatorname{Fin}(k) \to \operatorname{ZMod}(2))\).
+
+\paragraph{Basis vec.} \par\noindent\refstepcounter{definingequation}\label{defeq:2}\paperlineanchor{defeq:2}\textup{(\paperlink{defeq:2}{D2})} Let \(k\) be a natural number. Let \(i\) be an element of \(\operatorname{Fin}(k)\). Then \(\operatorname{basis\,Vec}\left(k, i\right) = \operatorname{single}\left(i, 1\right)\).
+
+\paragraph{Hypercube graph.} \par\noindent\refstepcounter{definingequation}\label{defeq:3}\paperlineanchor{defeq:3}\textup{(\paperlink{defeq:3}{D3})} Let \(k\) be a natural number. Then \(\operatorname{hypercube\,Graph}(k) = (\text{the graph on }\operatorname{Cube\,Vertex}(k)\text{ in which }x\text{ and }y\text{ are adjacent exactly when }\exists! i\, :\, \operatorname{Fin}(k),\; x(i) \ne y(i))\).
+
+\paragraph{Phi equiv.} \par\noindent\refstepcounter{definingequation}\label{defeq:4}\paperlineanchor{defeq:4}\textup{(\paperlink{defeq:4}{D4})} Let \(k\) be a natural number. Let \(a\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(\sigma\) be an element of \(\operatorname{Perm}\left(\operatorname{Fin}(k)\right)\). The equivalence \(\operatorname{phi\,Equiv}\left(k, a, \sigma\right)\) goes from \(\operatorname{Cube\,Vertex}\left(k\right)\) to \(\operatorname{Cube\,Vertex}\left(k\right)\). Its forward map is \(x \mapsto i \mapsto x\left(\operatorname{coe}\left(\sigma, i\right)\right) + a\left(i\right)\). Its inverse map is \(y \mapsto i \mapsto y((\sigma^{-1})(i)) + a((\sigma^{-1})(i))\).
+
+\paragraph{Phi aut.} \par\noindent\refstepcounter{definingequation}\label{defeq:5}\paperlineanchor{defeq:5}\textup{(\paperlink{defeq:5}{D5})} Let \(k\) be a natural number. Let \(a\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(\sigma\) be an element of \(\operatorname{Perm}\left(\operatorname{Fin}(k)\right)\). Then \(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \sigma) = (\text{the graph isomorphism with vertex map }\operatorname{phi\,Equiv}(k,\allowbreak{} a,\allowbreak{} \sigma))\).
+
+\paragraph{Cube support.} \par\noindent\refstepcounter{definingequation}\label{defeq:6}\paperlineanchor{defeq:6}\textup{(\paperlink{defeq:6}{D6})} Let \(k\) be a natural number. Let \(x\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Then \(\operatorname{cube\,Support}\left(k, x\right) = \{i\in \operatorname{Fin}(k) \mid x\left(i\right) \ne 0\}\).
+
+\paragraph{Hypercube aut equiv.} \par\noindent\refstepcounter{definingequation}\label{defeq:7}\paperlineanchor{defeq:7}\textup{(\paperlink{defeq:7}{D7})} Let \(k\) be a natural number. Then \(\operatorname{hypercube\,Aut\,Equiv}(k) = \operatorname{of\,Bijective}(p \mapsto \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1(p),\allowbreak{} \pi_2(p)))\).
+
+\paragraph{Hypercube aut fintype.} \par\noindent\refstepcounter{definingequation}\label{defeq:8}\paperlineanchor{defeq:8}\textup{(\paperlink{defeq:8}{D8})} Let \(k\) be a natural number. Then \(\operatorname{hypercube\,Aut\,Fintype}(k) = \operatorname{of\,Equiv}(\operatorname{Cube\,Vertex}(k) \times \operatorname{Perm}(\operatorname{Fin}(k)),\allowbreak{} \operatorname{hypercube\,Aut\,Equiv}(k))\).
+
+\subsection*{Prerequisites}
+\begin{description}
+\item[\paperlineanchor{premise:41646443616e63656c4d6f6e6f69642e746f497343616e63656c416464}\paperlink{premise:41646443616e63656c4d6f6e6f69642e746f497343616e63656c416464}{P1.}] \refstepcounter{paperpremise}\label{premise:41646443616e63656c4d6f6e6f69642e746f497343616e63656c416464}\textbf{To is cancel sum.} Let \(M\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Add\,Cancel\,Monoid}\left(M\right)\). Then \(\operatorname{Is\,Cancel\,Add}\left(M\right)\).
+\item[\paperlineanchor{premise:436c6173736963616c2e63686f6f73655f73706563}\paperlink{premise:436c6173736963616c2e63686f6f73655f73706563}{P2.}] \refstepcounter{paperpremise}\label{premise:436c6173736963616c2e63686f6f73655f73706563}\textbf{Choose spec.} Let \(\alpha\) be a sort. Let \(p\) be a function of type \(\alpha \to \mathsf{Prop}\). Let \(h\) be a proof of \(\exists x\, :\, \alpha,\; p\left(x\right)\). Then \(p\left(\text{the fixed choice from }\{x\in \alpha \mid p(x)\}\right)\).
+\item[\paperlineanchor{premise:4446756e4c696b652e636f6e67725f66756e}\paperlink{premise:4446756e4c696b652e636f6e67725f66756e}{P3.}] \refstepcounter{paperpremise}\label{premise:4446756e4c696b652e636f6e67725f66756e}\textbf{Congruence fun.} Let \(F\) be a sort. Let \(\alpha\) be a sort. Let \(\beta\) be a function of type \(\alpha \to \mathsf{Sort}\). Fix a structure \(i\) of type \(\operatorname{DFun\,Like}\left(F, \alpha, \beta\right)\). Let \(f\) and \(g\) be elements of \(F\). Assume \(f = g\). Let \(x\) be an element of \(\alpha\). Then \(\operatorname{coe}\left(f, x\right) = \operatorname{coe}\left(g, x\right)\).
+\item[\paperlineanchor{premise:45717569762e6170706c795f65715f6966665f65715f73796d6d5f6170706c79}\paperlink{premise:45717569762e6170706c795f65715f6966665f65715f73796d6d5f6170706c79}{P4.}] \refstepcounter{paperpremise}\label{premise:45717569762e6170706c795f65715f6966665f65715f73796d6d5f6170706c79}\textbf{Apply equals if and only if equals symm apply.} Let \(\alpha\) be a sort. Let \(\beta\) be a sort. Let \(x\) be an element of \(\alpha\). Let \(y\) be an element of \(\beta\). Let \(f\) be a bijection from \(\alpha\) to \(\beta\). Then \(f\left(x\right) = y \iff x = \left(f^{-1}\right)\left(y\right)\).
+\item[\paperlineanchor{premise:45717569762e657874}\paperlink{premise:45717569762e657874}{P5.}] \refstepcounter{paperpremise}\label{premise:45717569762e657874}\textbf{Ext.} Let \(\alpha\) be a sort. Let \(\beta\) be a sort. Let \(f\) be a bijection from \(\alpha\) to \(\beta\). Let \(g\) be a bijection from \(\alpha\) to \(\beta\). Assume \(\forall x\, :\, \alpha,\; f\left(x\right) = g\left(x\right)\). Then \(f = g\).
+\item[\paperlineanchor{premise:45717569762e73796d6d5f62696a656374697665}\paperlink{premise:45717569762e73796d6d5f62696a656374697665}{P6.}] \refstepcounter{paperpremise}\label{premise:45717569762e73796d6d5f62696a656374697665}\textbf{Symm bijective.} Let \(\alpha\) be a sort. Let \(\beta\) be a sort. Then \(\operatorname{Equiv\mathord{:}symm}\text{ is bijective}\).
+\item[\paperlineanchor{premise:46696e6974652e696e6a6563746976655f6966665f62696a656374697665}\paperlink{premise:46696e6974652e696e6a6563746976655f6966665f62696a656374697665}{P7.}] \refstepcounter{paperpremise}\label{premise:46696e6974652e696e6a6563746976655f6966665f62696a656374697665}\textbf{Injective if and only if bijective.} Let \(\alpha\) be a type. Assume \(\alpha\) is finite. Let \(f\) be a function of type \(\alpha \to \alpha\). Then \(f\text{ is injective} \iff f\text{ is bijective}\).
+\item[\paperlineanchor{premise:46696e6974652e6f665f66696e74797065}\paperlink{premise:46696e6974652e6f665f66696e74797065}{P8.}] \refstepcounter{paperpremise}\label{premise:46696e6974652e6f665f66696e74797065}\textbf{Of fintype.} Let \(\alpha\) be a type. Fix a finite enumeration of \(\alpha\). Then \(\operatorname{Finite}\left(\alpha\right)\).
+\item[\paperlineanchor{premise:46696e7365742e636172645f6c745f63617264}\paperlink{premise:46696e7365742e636172645f6c745f63617264}{P9.}] \refstepcounter{paperpremise}\label{premise:46696e7365742e636172645f6c745f63617264}\textbf{Cardinality less than cardinality.} Let \(\alpha\) be a type. Let \(s\) and \(t\) be finite subsets of \(\alpha\). Assume \(s \subsetneq t\). Then \(\left|s\right| < \left|t\right|\).
+\item[\paperlineanchor{premise:46696e7365742e65726173655f73737562736574}\paperlink{premise:46696e7365742e65726173655f73737562736574}{P10.}] \refstepcounter{paperpremise}\label{premise:46696e7365742e65726173655f73737562736574}\textbf{Erase ssubset.} Let \(\alpha\) be a type. Assume equality on \(\alpha\) is decidable. Let \(a\) be an element of \(\alpha\). Let \(s\) be a finite subset of \(\alpha\). Assume \(a \in s\). Then \(s \setminus \{a\} \subsetneq s\).
+\item[\paperlineanchor{premise:46696e7365742e657874}\paperlink{premise:46696e7365742e657874}{P11.}] \refstepcounter{paperpremise}\label{premise:46696e7365742e657874}\textbf{Ext.} Let \(\alpha\) be a type. Let \(s_{1}\) and \(s_{2}\) be finite subsets of \(\alpha\). Assume \(\forall a\, :\, \alpha,\; a \in s_{1} \iff a \in s_{2}\). Then \(s_{1} = s_{2}\).
+\item[\paperlineanchor{premise:46696e7365742e6d656d5f6572617365}\paperlink{premise:46696e7365742e6d656d5f6572617365}{P12.}] \refstepcounter{paperpremise}\label{premise:46696e7365742e6d656d5f6572617365}\textbf{Membership erase.} Let \(\alpha\) be a type. Assume equality on \(\alpha\) is decidable. Let \(a\) and \(b\) be elements of \(\alpha\). Let \(s\) be a finite subset of \(\alpha\). Then \(a \in s \setminus \{b\} \iff a \ne b \land a \in s\).
+\item[\paperlineanchor{premise:46696e7365742e6d656d5f66696c746572}\paperlink{premise:46696e7365742e6d656d5f66696c746572}{P13.}] \refstepcounter{paperpremise}\label{premise:46696e7365742e6d656d5f66696c746572}\textbf{Membership filter.} Let \(\alpha\) be a type. Let \(p\) be a function of type \(\alpha \to \mathsf{Prop}\). Assume the predicate \(p\) is decidable. Let \(s\) be a finite subset of \(\alpha\). Let \(a\) be an element of \(\alpha\). Then \(a \in \{x\in s \mid p(x)\} \iff a \in s \land p\left(a\right)\).
+\item[\paperlineanchor{premise:46696e7365742e6d656d5f756e6976}\paperlink{premise:46696e7365742e6d656d5f756e6976}{P14.}] \refstepcounter{paperpremise}\label{premise:46696e7365742e6d656d5f756e6976}\textbf{Membership in the full set.} Let \(\alpha\) be a type. Fix a finite enumeration of \(\alpha\). Let \(x\) be an element of \(\alpha\). Then \(x \in \alpha\).
+\item[\paperlineanchor{premise:46696e747970652e636172645f636f6e6772}\paperlink{premise:46696e747970652e636172645f636f6e6772}{P15.}] \refstepcounter{paperpremise}\label{premise:46696e747970652e636172645f636f6e6772}\textbf{Cardinality congruence.} Let \(\alpha\) and \(\beta\) be types. Fix a finite enumeration of \(\alpha\). Fix a finite enumeration of \(\beta\). Let \(f\) be a bijection from \(\alpha\) to \(\beta\). Then \(\left|\alpha\right| = \left|\beta\right|\).
+\item[\paperlineanchor{premise:46696e747970652e636172645f66696e}\paperlink{premise:46696e747970652e636172645f66696e}{P16.}] \refstepcounter{paperpremise}\label{premise:46696e747970652e636172645f66696e}\textbf{Cardinality fin.} Let \(n\) be a natural number. Then \(\left|\operatorname{Fin}(n)\right| = n\).
+\item[\paperlineanchor{premise:46696e747970652e636172645f66756e}\paperlink{premise:46696e747970652e636172645f66756e}{P17.}] \refstepcounter{paperpremise}\label{premise:46696e747970652e636172645f66756e}\textbf{Cardinality fun.} Let \(\alpha\) and \(\beta\) be types. Assume equality on \(\alpha\) is decidable. Fix a finite enumeration of \(\alpha\). Fix a finite enumeration of \(\beta\). Then \(\left|\alpha \to \beta\right| = \left|\beta\right|^{\left|\alpha\right|}\).
+\item[\paperlineanchor{premise:46696e747970652e636172645f7065726d}\paperlink{premise:46696e747970652e636172645f7065726d}{P18.}] \refstepcounter{paperpremise}\label{premise:46696e747970652e636172645f7065726d}\textbf{Cardinality perm.} Let \(\alpha\) be a type. Assume equality on \(\alpha\) is decidable. Fix a finite enumeration of \(\alpha\). Then \(\left|\operatorname{Perm}\left(\alpha\right)\right| = \left|\alpha\right|!\).
+\item[\paperlineanchor{premise:46696e747970652e636172645f70726f64}\paperlink{premise:46696e747970652e636172645f70726f64}{P19.}] \refstepcounter{paperpremise}\label{premise:46696e747970652e636172645f70726f64}\textbf{Cardinality product.} Let \(\alpha\) and \(\beta\) be types. Fix a finite enumeration of \(\alpha\). Fix a finite enumeration of \(\beta\). Then \(\left|\alpha \times \beta\right| = \left|\alpha\right| \cdot \left|\beta\right|\).
+\item[\paperlineanchor{premise:46696e747970652e636f6d706c657465}\paperlink{premise:46696e747970652e636f6d706c657465}{P20.}] \refstepcounter{paperpremise}\label{premise:46696e747970652e636f6d706c657465}\textbf{Complete.} Let \(\alpha\) be a type. Fix a finite enumeration of \(\alpha\). Let \(x\) be an element of \(\alpha\). Then \(x \in \operatorname{elems}\).
+\item[\paperlineanchor{premise:46756e6374696f6e2e42696a6563746976652e696e6a656374697665}\paperlink{premise:46756e6374696f6e2e42696a6563746976652e696e6a656374697665}{P21.}] \refstepcounter{paperpremise}\label{premise:46756e6374696f6e2e42696a6563746976652e696e6a656374697665}\textbf{Injective.} Let \(\alpha\) be a sort. Let \(\beta\) be a sort. Let \(f\) be a function of type \(\alpha \to \beta\). Assume \(f\text{ is bijective}\). Then \(f\text{ is injective}\).
+\item[\paperlineanchor{premise:4966662e6d7072}\paperlink{premise:4966662e6d7072}{P22.}] \refstepcounter{paperpremise}\label{premise:4966662e6d7072}\textbf{Mpr.} Let \(a\) and \(b\) be propositions. Assume \(a \iff b\). Assume \(b\). Then \(a\).
+\item[\paperlineanchor{premise:497343616e63656c4164642e746f49734c65667443616e63656c416464}\paperlink{premise:497343616e63656c4164642e746f49734c65667443616e63656c416464}{P23.}] \refstepcounter{paperpremise}\label{premise:497343616e63656c4164642e746f49734c65667443616e63656c416464}\textbf{To is left cancel sum.} Let \(G\) be a type. Let \(\mathit{inst}\) be an element of \(\operatorname{Add}\left(G\right)\). Let \(\mathit{self}\) be a proof of \(\operatorname{Is\,Cancel\,Add}\left(G\right)\). Then \(\operatorname{Is\,Left\,Cancel\,Add}\left(G\right)\).
+\item[\paperlineanchor{premise:497343616e63656c4164642e746f4973526967687443616e63656c416464}\paperlink{premise:497343616e63656c4164642e746f4973526967687443616e63656c416464}{P24.}] \refstepcounter{paperpremise}\label{premise:497343616e63656c4164642e746f4973526967687443616e63656c416464}\textbf{To is right cancel sum.} Let \(G\) be a type. Let \(\mathit{inst}\) be an element of \(\operatorname{Add}\left(G\right)\). Let \(\mathit{self}\) be a proof of \(\operatorname{Is\,Cancel\,Add}\left(G\right)\). Then \(\operatorname{Is\,Right\,Cancel\,Add}\left(G\right)\).
+\item[\paperlineanchor{premise:4c542e6c742e7472616e73}\paperlink{premise:4c542e6c742e7472616e73}{P25.}] \refstepcounter{paperpremise}\label{premise:4c542e6c742e7472616e73}\textbf{Alias.} Let \(\alpha\) be a type. Equip \(\alpha\) with a preorder. Let \(a\), \(b\), and \(c\) be elements of \(\alpha\). Assume \(a < b\). Assume \(b < c\). Then \(a < c\).
+\item[\paperlineanchor{premise:4c6973742e4d656d2e63617365734f6e}\paperlink{premise:4c6973742e4d656d2e63617365734f6e}{P26.}] \refstepcounter{paperpremise}\label{premise:4c6973742e4d656d2e63617365734f6e}\textbf{Cases on.} Let \(\alpha\) be a type. Let \(a\) be an element of \(\alpha\). Let \(\mathit{motive}\) be a function of type \(\Pi_{a_{1}\, :\, \operatorname{List}(\alpha)}\, \operatorname{Mem}\left(a, a_{1}\right) \to \mathsf{Prop}\). Let \(a_{1}\) be a list of elements of \(\alpha\). Let \(t\) be a proof of \(\operatorname{Mem}\left(a, a_{1}\right)\). Assume \(\forall \mathit{as}\, :\, \operatorname{List}(\alpha),\; \mathit{motive}(\langle a\rangle \mathbin{\Vert} \mathit{as},\allowbreak{} \operatorname{head}(\mathit{as}))\). Assume \(\forall b\, :\, \alpha,\; \forall \mathit{as}\, :\, \operatorname{List}(\alpha),\; \forall a_{2}\, :\, \operatorname{Mem}(a,\allowbreak{} \mathit{as}),\; \mathit{motive}(\langle b\rangle \mathbin{\Vert} \mathit{as},\allowbreak{} \operatorname{tail}(b,\allowbreak{} a_{2}))\). Then \(\mathit{motive}\left(a_{1}, t\right)\).
+\item[\paperlineanchor{premise:4c6973742e6e6f436f6e667573696f6e}\paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{P27.}] \refstepcounter{paperpremise}\label{premise:4c6973742e6e6f436f6e667573696f6e}\textbf{No confusion.} Let \(\alpha\) be a type. Let \(P\) be a proposition. Let \(\mathit{v1}\) and \(\mathit{v2}\) be lists of elements of \(\alpha\). Assume \(\mathit{v1} = \mathit{v2}\). Then \(\operatorname{no\,Confusion\,Type}\left(P, \mathit{v1}, \mathit{v2}\right)\).
+\item[\paperlineanchor{premise:4e61742e5072696d652e6f6e655f6c7427}\paperlink{premise:4e61742e5072696d652e6f6e655f6c7427}{P28.}] \refstepcounter{paperpremise}\label{premise:4e61742e5072696d652e6f6e655f6c7427}\textbf{One lt'.} Let \(p\) be a natural number. Let \(\mathit{hp}\) be a proof of \(\operatorname{Fact}\left(\operatorname{Prime}\left(p\right)\right)\). Then \(\operatorname{Fact}\left(1 < p\right)\).
+\item[\paperlineanchor{premise:4e61742e666163745f7072696d655f74776f}\paperlink{premise:4e61742e666163745f7072696d655f74776f}{P29.}] \refstepcounter{paperpremise}\label{premise:4e61742e666163745f7072696d655f74776f}\textbf{Fact prime two.} \(\operatorname{Fact}\left(\operatorname{Prime}\left(2\right)\right)\).
+\item[\paperlineanchor{premise:4e61742e6c745f69727265666c}\paperlink{premise:4e61742e6c745f69727265666c}{P30.}] \refstepcounter{paperpremise}\label{premise:4e61742e6c745f69727265666c}\textbf{Less than irrefl.} Let \(n\) be a natural number. Then \(\neg \left(n < n\right)\).
+\item[\paperlineanchor{premise:4e61742e6d756c5f636f6d6d}\paperlink{premise:4e61742e6d756c5f636f6d6d}{P31.}] \refstepcounter{paperpremise}\label{premise:4e61742e6d756c5f636f6d6d}\textbf{Multiplication commutativity.} Let \(n\) and \(m\) be natural numbers. Then \(n \cdot m = m \cdot n\).
+\item[\paperlineanchor{premise:4e61742e7374726f6e675f696e64756374696f6e5f6f6e}\paperlink{premise:4e61742e7374726f6e675f696e64756374696f6e5f6f6e}{P32.}] \refstepcounter{paperpremise}\label{premise:4e61742e7374726f6e675f696e64756374696f6e5f6f6e}\textbf{Strong induction on.} Let \(p\) be a function of type \(\mathbb{N} \to \mathsf{Prop}\). Let \(n\) be a natural number. Assume \(\forall n_{1}\, :\, \mathbb{N},\; (\forall m\, :\, \mathbb{N},\; m < n_{1} \implies p(m)) \implies p(n_{1})\). Then \(p\left(n\right)\).
+\item[\paperlineanchor{premise:4e652e73796d6d}\paperlink{premise:4e652e73796d6d}{P33.}] \refstepcounter{paperpremise}\label{premise:4e652e73796d6d}\textbf{Symm.} Let \(\alpha\) be a sort. Let \(a\) and \(b\) be elements of \(\alpha\). Assume \(a \ne b\). Then \(b \ne a\).
+\item[\paperlineanchor{premise:4e655a65726f2e6f6e65}\paperlink{premise:4e655a65726f2e6f6e65}{P34.}] \refstepcounter{paperpremise}\label{premise:4e655a65726f2e6f6e65}\textbf{One.} Let \(M_{0}\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Mul\,Zero\,One\,Class}\left(M_{0}\right)\). Let \(\mathit{inst}_{1}\) be a proof of \(\operatorname{Nontrivial}\left(M_{0}\right)\). Then \(\operatorname{Ne\,Zero}\left(1\right)\).
+\item[\paperlineanchor{premise:50692e6164645f6170706c79}\paperlink{premise:50692e6164645f6170706c79}{P35.}] \refstepcounter{paperpremise}\label{premise:50692e6164645f6170706c79}\textbf{Sum apply.} Let \(I\) be a type. Let \(f\) be a function of type \(I \to \mathsf{Type}\). Let \(x\) be a function of type \(\Pi_{i\, :\, I}\, f\left(i\right)\). Let \(y\) be a function of type \(\Pi_{i\, :\, I}\, f\left(i\right)\). Let \(i\) be an element of \(I\). Fix a structure \(\mathit{inst}\) of type \(\Pi_{i_{1}\, :\, I}\, \operatorname{Add}\left(f\left(i_{1}\right)\right)\). Then \(\operatorname{h\,Add}\left(x, y, i\right) = x\left(i\right) + y\left(i\right)\).
+\item[\paperlineanchor{premise:50692e696e73744973416464526967687443616e63656c}\paperlink{premise:50692e696e73744973416464526967687443616e63656c}{P36.}] \refstepcounter{paperpremise}\label{premise:50692e696e73744973416464526967687443616e63656c}\textbf{Inst is sum right cancel.} Let \(I\) be a type. Let \(f\) be a function of type \(I \to \mathsf{Type}\). Fix a structure \(\mathit{inst}\) of type \(\Pi_{i\, :\, I}\, \operatorname{Add}\left(f\left(i\right)\right)\). Let \(\mathit{inst}_{1}\) be a proof of \(\forall i\, :\, I,\; \operatorname{Is\,Right\,Cancel\,Add}\left(f\left(i\right)\right)\). Then \(\operatorname{Is\,Right\,Cancel\,Add}\left(\Pi_{i\, :\, I}\, f\left(i\right)\right)\).
+\item[\paperlineanchor{premise:50692e73696e676c655f65715f6f665f6e65}\paperlink{premise:50692e73696e676c655f65715f6f665f6e65}{P37.}] \refstepcounter{paperpremise}\label{premise:50692e73696e676c655f65715f6f665f6e65}\textbf{Single equals of differs from.} Let \(I\) be a type. Let \(f\) be a function of type \(I \to \mathsf{Type}\). Assume equality on \(I\) is decidable. Fix a structure \(\mathit{inst}_{1}\) of type \(\Pi_{i\, :\, I}\, \operatorname{Zero}\left(f\left(i\right)\right)\). Let \(i\) and \(i^{'}\) be elements of \(I\). Assume \(i^{'} \ne i\). Let \(x\) be an element of \(f\left(i\right)\). Then \(\operatorname{single}\left(i, x, i^{'}\right) = 0\).
+\item[\paperlineanchor{premise:50692e73696e676c655f65715f73616d65}\paperlink{premise:50692e73696e676c655f65715f73616d65}{P38.}] \refstepcounter{paperpremise}\label{premise:50692e73696e676c655f65715f73616d65}\textbf{Single equals same.} Let \(I\) be a type. Let \(f\) be a function of type \(I \to \mathsf{Type}\). Assume equality on \(I\) is decidable. Fix a structure \(\mathit{inst}_{1}\) of type \(\Pi_{i\, :\, I}\, \operatorname{Zero}\left(f\left(i\right)\right)\). Let \(i\) be an element of \(I\). Let \(x\) be an element of \(f\left(i\right)\). Then \(\operatorname{single}\left(i, x, i\right) = x\).
+\item[\paperlineanchor{premise:50692e7a65726f5f6170706c79}\paperlink{premise:50692e7a65726f5f6170706c79}{P39.}] \refstepcounter{paperpremise}\label{premise:50692e7a65726f5f6170706c79}\textbf{Zero apply.} Let \(I\) be a type. Let \(f\) be a function of type \(I \to \mathsf{Type}\). Let \(i\) be an element of \(I\). Fix a structure \(\mathit{inst}\) of type \(\Pi_{i_{1}\, :\, I}\, \operatorname{Zero}\left(f\left(i_{1}\right)\right)\). Then \(\operatorname{of\,Nat}\left(0, i\right) = 0\).
+\item[\paperlineanchor{premise:50726f642e657874}\paperlink{premise:50726f642e657874}{P40.}] \refstepcounter{paperpremise}\label{premise:50726f642e657874}\textbf{Ext.} Let \(\alpha\) and \(\beta\) be types. Let \(x\) be an element of \(\alpha \times \beta\). Let \(y\) be an element of \(\alpha \times \beta\). Assume \(\pi_1(x) = \pi_1(y)\). Assume \(\pi_2(x) = \pi_2(y)\). Then \(x = y\).
+\item[\paperlineanchor{premise:52656c49736f2e6170706c795f73796d6d5f6170706c79}\paperlink{premise:52656c49736f2e6170706c795f73796d6d5f6170706c79}{P41.}] \refstepcounter{paperpremise}\label{premise:52656c49736f2e6170706c795f73796d6d5f6170706c79}\textbf{Apply symm apply.} Let \(\alpha\) and \(\beta\) be types. Let \(r\) be a relation from \(\alpha\) to \(\alpha\). Let \(s\) be a relation from \(\beta\) to \(\beta\). Let \(e\) be an element of \(\operatorname{Rel\,Iso}\left(r, s\right)\). Let \(x\) be an element of \(\beta\). Then \(\operatorname{coe}(e,\allowbreak{} \operatorname{coe}(\operatorname{Rel\,Iso\mathord{:}symm}(e),\allowbreak{} x)) = x\).
+\item[\paperlineanchor{premise:52656c49736f2e657874}\paperlink{premise:52656c49736f2e657874}{P42.}] \refstepcounter{paperpremise}\label{premise:52656c49736f2e657874}\textbf{Ext.} Let \(\alpha\) and \(\beta\) be types. Let \(r\) be a relation from \(\alpha\) to \(\alpha\). Let \(s\) be a relation from \(\beta\) to \(\beta\). Let \(f\) be an element of \(\operatorname{Rel\,Iso}\left(r, s\right)\). Let \(g\) be an element of \(\operatorname{Rel\,Iso}\left(r, s\right)\). Assume \(\forall x\, :\, \alpha,\; \operatorname{coe}\left(f, x\right) = \operatorname{coe}\left(g, x\right)\). Then \(f = g\).
+\item[\paperlineanchor{premise:52656c49736f2e696e6a656374697665}\paperlink{premise:52656c49736f2e696e6a656374697665}{P43.}] \refstepcounter{paperpremise}\label{premise:52656c49736f2e696e6a656374697665}\textbf{Injective.} Let \(\alpha\) and \(\beta\) be types. Let \(r\) be a relation from \(\alpha\) to \(\alpha\). Let \(s\) be a relation from \(\beta\) to \(\beta\). Let \(e\) be an element of \(\operatorname{Rel\,Iso}\left(r, s\right)\). Then \(\operatorname{coe}\left(e\right)\text{ is injective}\).
+\item[\paperlineanchor{premise:52656c49736f2e73796d6d5f6170706c795f6571}\paperlink{premise:52656c49736f2e73796d6d5f6170706c795f6571}{P44.}] \refstepcounter{paperpremise}\label{premise:52656c49736f2e73796d6d5f6170706c795f6571}\textbf{Symm apply equals.} Let \(\alpha\) and \(\beta\) be types. Let \(r\) be a relation from \(\alpha\) to \(\alpha\). Let \(s\) be a relation from \(\beta\) to \(\beta\). Let \(e\) be an element of \(\operatorname{Rel\,Iso}\left(r, s\right)\). Let \(x\) be an element of \(\beta\). Let \(y\) be an element of \(\alpha\). Then \(\operatorname{coe}(\operatorname{Rel\,Iso\mathord{:}symm}(e),\allowbreak{} x) = y \iff x = \operatorname{coe}(e,\allowbreak{} y)\).
+\item[\paperlineanchor{premise:53696d706c6547726170682e41646a2e73796d6d}\paperlink{premise:53696d706c6547726170682e41646a2e73796d6d}{P45.}] \refstepcounter{paperpremise}\label{premise:53696d706c6547726170682e41646a2e73796d6d}\textbf{Symm.} Let \(V\) be a type. Let \(G\) be a simple graph on \(V\). Let \(u\) and \(v\) be elements of \(V\). Assume \(u \sim_{G} v\). Then \(v \sim_{G} u\).
+\item[\paperlineanchor{premise:53696d706c6547726170682e49736f2e6d61705f61646a5f696666}\paperlink{premise:53696d706c6547726170682e49736f2e6d61705f61646a5f696666}{P46.}] \refstepcounter{paperpremise}\label{premise:53696d706c6547726170682e49736f2e6d61705f61646a5f696666}\textbf{Map adj if and only if.} Let \(V\) and \(W\) be types. Let \(G\) be a simple graph on \(V\). Let \(G^{'}\) be a simple graph on \(W\). Let \(f\) be a graph isomorphism from \(G\) to \(G^{'}\). Let \(v\) and \(w\) be elements of \(V\). Then \(\operatorname{coe}\left(f, v\right) \sim_{G^{'}} \operatorname{coe}\left(f, w\right) \iff v \sim_{G} w\).
+\item[\paperlineanchor{premise:5a4d6f642e63617264}\paperlink{premise:5a4d6f642e63617264}{P47.}] \refstepcounter{paperpremise}\label{premise:5a4d6f642e63617264}\textbf{Cardinality.} Let \(n\) be a natural number. Fix a finite enumeration of \(\operatorname{ZMod}\left(n\right)\). Then \(\left|\operatorname{ZMod}\left(n\right)\right| = n\).
+\item[\paperlineanchor{premise:5a4d6f642e6e6f6e7472697669616c}\paperlink{premise:5a4d6f642e6e6f6e7472697669616c}{P48.}] \refstepcounter{paperpremise}\label{premise:5a4d6f642e6e6f6e7472697669616c}\textbf{Nontrivial.} Let \(n\) be a natural number. Let \(\mathit{inst}\) be a proof of \(\operatorname{Fact}\left(1 < n\right)\). Then \(\operatorname{Nontrivial}\left(\operatorname{ZMod}\left(n\right)\right)\).
+\item[\paperlineanchor{premise:6164645f6173736f63}\paperlink{premise:6164645f6173736f63}{P49.}] \refstepcounter{paperpremise}\label{premise:6164645f6173736f63}\textbf{Addition associativity.} Let \(G\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Add\,Semigroup}\left(G\right)\). Let \(a\), \(b\), and \(c\) be elements of \(G\). Then \(a + b + c = a + \left(b + c\right)\).
+\item[\paperlineanchor{premise:6164645f636f6d6d}\paperlink{premise:6164645f636f6d6d}{P50.}] \refstepcounter{paperpremise}\label{premise:6164645f636f6d6d}\textbf{Addition commutativity.} Let \(G\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Add\,Comm\,Magma}\left(G\right)\). Let \(a\) and \(b\) be elements of \(G\). Then \(a + b = b + a\).
+\item[\paperlineanchor{premise:6164645f6c6566745f63616e63656c}\paperlink{premise:6164645f6c6566745f63616e63656c}{P51.}] \refstepcounter{paperpremise}\label{premise:6164645f6c6566745f63616e63656c}\textbf{Sum left cancel.} Let \(G\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Add}\left(G\right)\). Let \(\mathit{inst}_{1}\) be a proof of \(\operatorname{Is\,Left\,Cancel\,Add}\left(G\right)\). Let \(a\), \(b\), and \(c\) be elements of \(G\). Assume \(a + b = a + c\). Then \(b = c\).
+\item[\paperlineanchor{premise:6164645f72696768745f63616e63656c}\paperlink{premise:6164645f72696768745f63616e63656c}{P52.}] \refstepcounter{paperpremise}\label{premise:6164645f72696768745f63616e63656c}\textbf{Sum right cancel.} Let \(G\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Add}\left(G\right)\). Let \(\mathit{inst}_{1}\) be a proof of \(\operatorname{Is\,Right\,Cancel\,Add}\left(G\right)\). Let \(a\), \(b\), and \(c\) be elements of \(G\). Assume \(a + b = c + b\). Then \(a = c\).
+\item[\paperlineanchor{premise:6164645f7a65726f}\paperlink{premise:6164645f7a65726f}{P53.}] \refstepcounter{paperpremise}\label{premise:6164645f7a65726f}\textbf{Sum zero.} Let \(M\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Add\,Zero\,Class}\left(M\right)\). Let \(a\) be an element of \(M\). Then \(a + 0 = a\).
+\item[\paperlineanchor{premise:66616c73655f616e64}\paperlink{premise:66616c73655f616e64}{P54.}] \refstepcounter{paperpremise}\label{premise:66616c73655f616e64}\textbf{False and.} Let \(p\) be a proposition. Then \(\left(\mathrm{False} \land p\right) = \mathrm{False}\).
+\item[\paperlineanchor{premise:6966665f73656c66}\paperlink{premise:6966665f73656c66}{P55.}] \refstepcounter{paperpremise}\label{premise:6966665f73656c66}\textbf{If and only if self.} Let \(p\) be a proposition. Then \(\left(p \iff p\right) = \mathrm{True}\).
+\item[\paperlineanchor{premise:6e655f73656c665f6966665f66616c7365}\paperlink{premise:6e655f73656c665f6966665f66616c7365}{P56.}] \refstepcounter{paperpremise}\label{premise:6e655f73656c665f6966665f66616c7365}\textbf{Differs from self if and only if false.} Let \(\alpha\) be a sort. Let \(a\) be an element of \(\alpha\). Then \(a \ne a \iff \mathrm{False}\).
+\item[\paperlineanchor{premise:6f665f6465636964655f65715f74727565}\paperlink{premise:6f665f6465636964655f65715f74727565}{P57.}] \refstepcounter{paperpremise}\label{premise:6f665f6465636964655f65715f74727565}\textbf{Of decide equals true.} Let \(p\) be a proposition. Assume \(p\) is decidable. Assume \(\operatorname{decide}\left(p\right) = \mathrm{true}\). Then \(p\).
+\item[\paperlineanchor{premise:6f6e655f6e655f7a65726f}\paperlink{premise:6f6e655f6e655f7a65726f}{P58.}] \refstepcounter{paperpremise}\label{premise:6f6e655f6e655f7a65726f}\textbf{One differs from zero.} Let \(\alpha\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Zero}\left(\alpha\right)\). Fix a structure \(\mathit{inst}_{1}\) of type \(\operatorname{One}\left(\alpha\right)\). Let \(\mathit{inst}_{2}\) be a proof of \(\operatorname{Ne\,Zero}\left(1\right)\). Then \(1 \ne 0\).
+\item[\paperlineanchor{premise:7375625f6164645f63616e63656c}\paperlink{premise:7375625f6164645f63616e63656c}{P59.}] \refstepcounter{paperpremise}\label{premise:7375625f6164645f63616e63656c}\textbf{Difference sum cancel.} Let \(G\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Add\,Group}\left(G\right)\). Let \(a\) and \(b\) be elements of \(G\). Then \(a - b + b = a\).
+\item[\paperlineanchor{premise:7375625f65715f7a65726f}\paperlink{premise:7375625f65715f7a65726f}{P60.}] \refstepcounter{paperpremise}\label{premise:7375625f65715f7a65726f}\textbf{Difference equals zero.} Let \(G\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Add\,Group}\left(G\right)\). Let \(a\) and \(b\) be elements of \(G\). Then \(a - b = 0 \iff a = b\).
+\item[\paperlineanchor{premise:747275655f616e64}\paperlink{premise:747275655f616e64}{P61.}] \refstepcounter{paperpremise}\label{premise:747275655f616e64}\textbf{True and.} Let \(p\) be a proposition. Then \(\left(\mathrm{True} \land p\right) = p\).
+\item[\paperlineanchor{premise:7a65726f5f616464}\paperlink{premise:7a65726f5f616464}{P62.}] \refstepcounter{paperpremise}\label{premise:7a65726f5f616464}\textbf{Zero sum.} Let \(M\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Add\,Zero\,Class}\left(M\right)\). Let \(a\) be an element of \(M\). Then \(0 + a = a\).
+\item[\paperlineanchor{premise:7a65726f5f6e655f6f6e65}\paperlink{premise:7a65726f5f6e655f6f6e65}{P63.}] \refstepcounter{paperpremise}\label{premise:7a65726f5f6e655f6f6e65}\textbf{Zero differs from one.} Let \(\alpha\) be a type. Fix a structure \(\mathit{inst}\) of type \(\operatorname{Zero}\left(\alpha\right)\). Fix a structure \(\mathit{inst}_{1}\) of type \(\operatorname{One}\left(\alpha\right)\). Let \(\mathit{inst}_{2}\) be a proof of \(\operatorname{Ne\,Zero}\left(1\right)\). Then \(0 \ne 1\).
+\end{description}
+
+\section{Results}
+\begin{lemma}\label{theorem:1}
+Let \(k\) be a natural number. Let \(i\) be an element of \(\operatorname{Fin}(k)\). Then \(\operatorname{basis\,Vec}\left(k, i, i\right) = 1\).
+\end{lemma}
+
+\begin{proof}
+By \paperlink{premise:50692e73696e676c655f65715f73616d65}{Prerequisite~P\ref{premise:50692e73696e676c655f65715f73616d65}} with \(I = \operatorname{Fin}(k)\) and \(x = 1\), we obtain \(\operatorname{basis\,Vec}\left(k, i, i\right) = 1\).
+\end{proof}
+
+\begin{lemma}\label{theorem:2}
+Let \(k\) be a natural number. Let \(i\) be an element of \(\operatorname{Fin}(k)\). Let \(j\) be an element of \(\operatorname{Fin}(k)\). Assume \(j \ne i\). Then \(\operatorname{basis\,Vec}\left(k, i, j\right) = 0\).
+\end{lemma}
+
+\begin{proof}
+Use the hypothesis \(j \ne i\).
+By \paperlink{premise:50692e73696e676c655f65715f6f665f6e65}{Prerequisite~P\ref{premise:50692e73696e676c655f65715f6f665f6e65}} with \(I = \operatorname{Fin}(k)\) and \(x = 1\), we obtain \(\operatorname{basis\,Vec}\left(k, i, j\right) = 0\).
+\end{proof}
+
+\begin{lemma}\label{theorem:3}
+Let \(k\) be a natural number. Then \(\operatorname{basis\,Vec}\left(k\right)\text{ is injective}\).
+\end{lemma}
+
+\begin{proof}
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+Fix \(j\) in \(\operatorname{Fin}(k)\).
+Assume \(\operatorname{basis\,Vec}\left(k, i\right) = \operatorname{basis\,Vec}\left(k, j\right)\).
+Distinguish whether \(i = j\) holds.
+Consider the following case.
+\begin{proofstep}
+Assume \(i = j\).
+Use the hypothesis \(i = j\).
+\end{proofstep}
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(i = j\right)\).
+Use the hypothesis \(\operatorname{basis\,Vec}\left(k, i\right) = \operatorname{basis\,Vec}\left(k, j\right)\).
+Evaluating the equal functions at the same argument, we obtain \(\operatorname{basis\,Vec}\left(k, i, i\right) = \operatorname{basis\,Vec}\left(k, j, i\right)\).
+By \paperlink{premise:4e61742e666163745f7072696d655f74776f}{Prerequisite~P\ref{premise:4e61742e666163745f7072696d655f74776f}}, we obtain \(\operatorname{Fact}\left(\operatorname{Prime}\left(2\right)\right)\).
+By \paperlink{premise:4e61742e5072696d652e6f6e655f6c7427}{Prerequisite~P\ref{premise:4e61742e5072696d652e6f6e655f6c7427}} with \(p = 2\), we obtain \(\operatorname{Fact}\left(1 < 2\right)\).
+By \paperlink{premise:5a4d6f642e6e6f6e7472697669616c}{Prerequisite~P\ref{premise:5a4d6f642e6e6f6e7472697669616c}} with \(n = 2\), we obtain \(\operatorname{Nontrivial}\left(\operatorname{ZMod}\left(2\right)\right)\).
+By \paperlink{premise:4e655a65726f2e6f6e65}{Prerequisite~P\ref{premise:4e655a65726f2e6f6e65}} with \(M_{0} = \operatorname{ZMod}\left(2\right)\), we obtain \(\operatorname{Ne\,Zero}\left(1\right)\).
+Use the previously proved fact \(\operatorname{basis\,Vec}\left(k, i, i\right) = \operatorname{basis\,Vec}\left(k, j, i\right)\).
+Rewriting with \paperlink{theorem:1}{Lemma~\ref{theorem:1}} in the preceding result gives \(1 = \operatorname{basis\,Vec}\left(k, j, i\right)\).
+Rewriting with \paperlink{theorem:2}{Lemma~\ref{theorem:2}} (using \(\neg \left(i = j\right)\)) in the preceding result gives \(1 = 0\).
+By \paperlink{premise:6f6e655f6e655f7a65726f}{Prerequisite~P\ref{premise:6f6e655f6e655f7a65726f}} with \(\alpha = \operatorname{ZMod}\left(2\right)\), we obtain \(\mathrm{False}\).
+The contradiction rules out this case. Hence \(i = j\).
+\end{proofstep}
+The proposition or its negation holds. Hence \(i = j\).
+\end{proof}
+
+\begin{lemma}\label{theorem:4}
+Let \(k\) be a natural number. Let \(x\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(i\) be an element of \(\operatorname{Fin}(k)\). Then
+\begin{center}
+\(\displaystyle x + \operatorname{basis\,Vec}\left(k, i\right) + \operatorname{basis\,Vec}\left(k, i\right) = x.\)
+\end{center}
+\end{lemma}
+
+\begin{proof}
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(j\) in \(\operatorname{Fin}(k)\).
+Distinguish whether \(j = i\) holds.
+Consider the following case.
+\begin{proofstep}
+Assume \(j = i\).
+The substitution uses the following argument.
+\begin{proofstep}
+By definition, we obtain \(\operatorname{decide}\left(1 + 1 = 0\right) = \mathrm{true}\).
+By \paperlink{premise:6f665f6465636964655f65715f74727565}{Prerequisite~P\ref{premise:6f665f6465636964655f65715f74727565}}, we obtain \(1 + 1 = 0\).
+Use the previously proved fact \(1 + 1 = 0\).
+\end{proofstep}
+Rewriting with \paperlink{premise:6164645f7a65726f}{Prerequisite~P\ref{premise:6164645f7a65726f}}, \paperlink{premise:6164645f6173736f63}{Prerequisite~P\ref{premise:6164645f6173736f63}} and the identity established above gives \(x\left(i\right) + 1 + 1 = x\left(i\right)\).
+Rewriting with \paperlink{theorem:1}{Lemma~\ref{theorem:1}} in the preceding result gives \(\operatorname{h\,Add}(x + \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} i) = x(i)\).
+Use the hypothesis \(j = i\).
+Reversing the equality, we obtain \(i = j\).
+Substituting equals, we obtain \(\operatorname{h\,Add}(x + \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} j) = x(j)\).
+\end{proofstep}
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(j = i\right)\).
+Rewriting with \paperlink{theorem:2}{Lemma~\ref{theorem:2}} (using \(\neg \left(j = i\right)\)) and \paperlink{premise:6164645f7a65726f}{Prerequisite~P\ref{premise:6164645f7a65726f}} gives \(x(j) + \operatorname{basis\,Vec}(k,\allowbreak{} i,\allowbreak{} j) + \operatorname{basis\,Vec}(k,\allowbreak{} i,\allowbreak{} j) = x(j)\).
+\end{proofstep}
+The proposition or its negation holds. Hence \(\operatorname{h\,Add}(x + \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} j) = x(j)\).
+\end{proofstep}
+By function extensionality, we obtain \(x + \operatorname{basis\,Vec}\left(k, i\right) + \operatorname{basis\,Vec}\left(k, i\right) = x\).
+\end{proof}
+
+\begin{lemma}\label{theorem:5}
+Let \(k\) be a natural number. Let \(x\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(y\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Then
+\begin{center}
+\(\displaystyle x \sim_{\operatorname{hypercube\,Graph}(k)} y \iff (\exists i\, :\, \operatorname{Fin}(k),\; y = x + \operatorname{basis\,Vec}(k,\allowbreak{} i)).\)
+\end{center}
+\end{lemma}
+
+\begin{proof}
+Consider the following case.
+\begin{proofstep}
+Assume \(\exists! i\, :\, \operatorname{Fin}(k),\; x\left(i\right) \ne y\left(i\right)\).
+Use the hypothesis \(\exists! i\, :\, \operatorname{Fin}(k),\; x\left(i\right) \ne y\left(i\right)\).
+Consider the following case.
+\begin{proofstep}
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+Assume \(x(i) \ne y(i) \land (\forall y_{1}\, :\, \operatorname{Fin}(k),\; x(y_{1}) \ne y(y_{1}) \implies y_{1} = i)\).
+Use the hypothesis \(x(i) \ne y(i) \land (\forall y_{1}\, :\, \operatorname{Fin}(k),\; x(y_{1}) \ne y(y_{1}) \implies y_{1} = i)\).
+Consider the following case.
+\begin{proofstep}
+Assume \(x\left(i\right) \ne y\left(i\right)\).
+Assume \(\forall y_{1}\, :\, \operatorname{Fin}(k),\; x\left(y_{1}\right) \ne y\left(y_{1}\right) \implies y_{1} = i\).
+Choose the witness \(i\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(j\) in \(\operatorname{Fin}(k)\).
+Distinguish whether \(j = i\) holds.
+Consider the following case.
+\begin{proofstep}
+Assume \(j = i\).
+Assume \(y\left(i\right) - x\left(i\right) = 0\).
+By \paperlink{premise:7375625f65715f7a65726f}{Prerequisite~P\ref{premise:7375625f65715f7a65726f}} with \(G = \operatorname{ZMod}\left(2\right)\), we obtain \(y\left(i\right) - x\left(i\right) = 0 \iff y\left(i\right) = x\left(i\right)\).
+Use the hypothesis \(y\left(i\right) - x\left(i\right) = 0\).
+By the forward implication, we obtain \(y\left(i\right) = x\left(i\right)\).
+Reversing the equality, we obtain \(x\left(i\right) = y\left(i\right)\).
+Applying the hypothesis \(x\left(i\right) \ne y\left(i\right)\), we obtain \(\mathrm{False}\).
+Using \paperlink{premise:7375625f6164645f63616e63656c}{Prerequisite~P\ref{premise:7375625f6164645f63616e63656c}} with \(G = \operatorname{ZMod}\left(2\right)\) and \(y\left(i\right)\) in place of its parameter \(a\) and \(b = x\left(i\right)\) in reverse gives \(y\left(i\right) = y\left(i\right) - x\left(i\right) + x\left(i\right)\).
+The substitution uses the following argument.
+\begin{proofstep}
+Fix \(\mathit{as}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{fin\,Range}(1 + 1) = \langle y(i) - x(i)\rangle \mathbin{\Vert} \mathit{as}\).
+Use the hypothesis \(\operatorname{fin\,Range}(1 + 1) = \langle y(i) - x(i)\rangle \mathbin{\Vert} \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) = y\left(i\right) - x\left(i\right)\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) \ne 0\).
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) \in \operatorname{elems}\).
+Assume \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\text{the proof of }(\operatorname{Fin\mathord{:}mk}(0) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(0),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+By definition, we obtain \(\operatorname{Fin\mathord{:}mk}\left(0\right) = \operatorname{Fin\mathord{:}mk}\left(0\right)\).
+Applying the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(0\right) \ne 0\), we obtain \(\mathrm{False}\).
+The contradiction rules out this case. Hence \(\operatorname{Fin\mathord{:}mk}\left(0\right) = 1\).
+\end{proofstep}
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+Substituting equals, we obtain \(\text{the proof of }(\operatorname{Fin\mathord{:}mk}(0) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(0),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \mathit{as}) \implies \operatorname{Fin\mathord{:}mk}(0) = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(0\right) = y\left(i\right) - x\left(i\right)\).
+Use the previously proved fact \(y\left(i\right) - x\left(i\right) \ne 0\).
+By \paperlink{premise:46696e747970652e636f6d706c657465}{Prerequisite~P\ref{premise:46696e747970652e636f6d706c657465}} with \(\alpha = \operatorname{ZMod}\left(2\right)\) and \(y\left(i\right) - x\left(i\right)\) in place of its parameter \(x\), we obtain \(y\left(i\right) - x\left(i\right) \in \operatorname{elems}\).
+Substituting equals, we obtain \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \mathit{as} \implies \text{the proof of }(y(i) - x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle y(i) - x(i)\rangle \mathbin{\Vert} \mathit{as}) \implies y(i) - x(i) = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }(y(i) - x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle y(i) - x(i)\rangle \mathbin{\Vert} \mathit{as}) \implies y(i) - x(i) = 1\).
+\end{proofstep}
+The substitution uses the following argument.
+\begin{proofstep}
+Fix \(b\) in \(\operatorname{ZMod}\left(2\right)\).
+Fix \(\mathit{as}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{Mem}\left(y\left(i\right) - x\left(i\right), \mathit{as}\right)\).
+Assume \(\operatorname{fin\,Range}\left(1 + 1\right) = \langle b\rangle \mathbin{\Vert} \mathit{as}\).
+Use the hypothesis \(\operatorname{fin\,Range}\left(1 + 1\right) = \langle b\rangle \mathbin{\Vert} \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) = b\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Assume \(\text{the proof of }(y(i) - x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Use the hypothesis \(\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+By definition, we obtain \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle \operatorname{Fin\mathord{:}mk}(1)\rangle\).
+Use the hypothesis \(\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+By reflexivity, we obtain \(\text{the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Consider the possible forms of \(a_{2}\).
+\emph{Head case.}
+\begin{proofstep}
+Fix \(\mathit{as}_{1}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle y(i) - x(i)\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle y(i) - x(i)\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(1\right) = y\left(i\right) - x\left(i\right)\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(1\right) \ne 0\).
+Assume \(\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Assume \(\langle\,\rangle = \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\text{the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+By definition, we obtain \(\operatorname{Fin\mathord{:}mk}\left(1\right) = \operatorname{Fin\mathord{:}mk}\left(1\right)\).
+\end{proofstep}
+Use the hypothesis \(\langle\,\rangle = \mathit{as}_{1}\).
+Substituting equals, we obtain \(\text{the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies \operatorname{Fin\mathord{:}mk}(1) = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(1\right) = y\left(i\right) - x\left(i\right)\).
+Use the previously proved fact \(y\left(i\right) - x\left(i\right) \ne 0\).
+Use the hypothesis \(\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Substituting equals, we obtain \(\langle\,\rangle = \mathit{as}_{1} \implies \text{the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle y(i) - x(i)\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies y(i) - x(i) = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle y(i) - x(i)\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies y(i) - x(i) = 1\).
+\end{proofstep}
+\emph{Tail case.}
+\begin{proofstep}
+Fix \(b_{1}\) in \(\operatorname{ZMod}\left(2\right)\).
+Fix \(\mathit{as}_{1}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{Mem}\left(y\left(i\right) - x\left(i\right), \mathit{as}_{1}\right)\).
+Assume \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(1\right) = b_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\langle\,\rangle = \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Mem}\left(y\left(i\right) - x\left(i\right), \langle\,\rangle\right)\).
+Assume \(\text{the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Use the hypothesis \(\operatorname{Mem}\left(y\left(i\right) - x\left(i\right), \langle\,\rangle\right)\).
+By definition, we obtain \(\langle\,\rangle = \langle\,\rangle\).
+Use the hypothesis \(\operatorname{Mem}\left(y\left(i\right) - x\left(i\right), \langle\,\rangle\right)\).
+By reflexivity, we obtain \(\text{the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle\,\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle\,\rangle)\).
+Consider the possible forms of \(a_{4}\).
+\emph{Head case.}
+\begin{proofstep}
+Fix \(\mathit{as}_{2}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\langle\,\rangle = \langle y\left(i\right) - x\left(i\right)\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+Use the hypothesis \(\langle\,\rangle = \langle y\left(i\right) - x\left(i\right)\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\operatorname{no\,Confusion\,Type}(\text{the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle\,\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle y(i) - x(i)\rangle \mathbin{\Vert} \mathit{as}_{2}) \implies y(i) - x(i) = 1,\allowbreak{} \langle\,\rangle,\allowbreak{} \langle y(i) - x(i)\rangle \mathbin{\Vert} \mathit{as}_{2})\).
+\end{proofstep}
+\emph{Tail case.}
+\begin{proofstep}
+Fix \(b_{2}\) in \(\operatorname{ZMod}\left(2\right)\).
+Fix \(\mathit{as}_{2}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{Mem}\left(y\left(i\right) - x\left(i\right), \mathit{as}_{2}\right)\).
+Assume \(\langle\,\rangle = \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+Use the hypothesis \(\langle\,\rangle = \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\operatorname{no\,Confusion\,Type}(\text{the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle\,\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2}) \implies y(i) - x(i) = 1,\allowbreak{} \langle\,\rangle,\allowbreak{} \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2})\).
+\end{proofstep}
+This proves \(y\left(i\right) - x\left(i\right) = 1\).
+\end{proofstep}
+Use the hypothesis \(\langle\,\rangle = \mathit{as}_{1}\).
+Use the hypothesis \(\operatorname{Mem}\left(y\left(i\right) - x\left(i\right), \mathit{as}_{1}\right)\).
+Substituting equals, we obtain \(\text{the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies y(i) - x(i) = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(1\right) = b_{1}\).
+Substituting equals, we obtain \(\langle\,\rangle = \mathit{as}_{1} \implies \text{the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies y(i) - x(i) = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies y(i) - x(i) = 1\).
+\end{proofstep}
+This proves \(y\left(i\right) - x\left(i\right) = 1\).
+\end{proofstep}
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+Use the hypothesis \(\operatorname{Mem}\left(y\left(i\right) - x\left(i\right), \mathit{as}\right)\).
+Substituting equals, we obtain \(\text{the proof of }(y(i) - x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \mathit{as}) \implies y(i) - x(i) = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(0\right) = b\).
+Substituting equals, we obtain \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \mathit{as} \implies \text{the proof of }(y(i) - x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle b\rangle \mathbin{\Vert} \mathit{as}) \implies y(i) - x(i) = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }(y(i) - x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(y(i) - x(i),\allowbreak{} \langle b\rangle \mathbin{\Vert} \mathit{as}) \implies y(i) - x(i) = 1\).
+\end{proofstep}
+By definition, we obtain \(x\left(i\right) + 1 = x\left(i\right) + 1\).
+Rewriting with \paperlink{premise:6164645f636f6d6d}{Prerequisite~P\ref{premise:6164645f636f6d6d}} in the preceding result gives \(1 + x\left(i\right) = x\left(i\right) + 1\).
+Rewriting with \paperlink{premise:4c6973742e4d656d2e63617365734f6e}{Prerequisite~P\ref{premise:4c6973742e4d656d2e63617365734f6e}}, \paperlink{premise:46696e747970652e636f6d706c657465}{Prerequisite~P\ref{premise:46696e747970652e636f6d706c657465}} and the two auxiliary results established above in the preceding result gives \(y\left(i\right) - x\left(i\right) + x\left(i\right) = x\left(i\right) + 1\).
+By transitivity of the displayed relations, we obtain \(y\left(i\right) = x\left(i\right) + 1\).
+Rewriting with \paperlink{theorem:1}{Lemma~\ref{theorem:1}} in the preceding result gives \(y\left(i\right) = \operatorname{h\,Add}\left(x, \operatorname{basis\,Vec}\left(k, i\right), i\right)\).
+Use the hypothesis \(j = i\).
+Reversing the equality, we obtain \(i = j\).
+Substituting equals, we obtain \(y\left(j\right) = \operatorname{h\,Add}\left(x, \operatorname{basis\,Vec}\left(k, i\right), j\right)\).
+\end{proofstep}
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(j = i\right)\).
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(x\left(j\right) = y\left(j\right)\right)\).
+Use the hypothesis \(\neg \left(x\left(j\right) = y\left(j\right)\right)\).
+Applying the hypothesis \(\forall y_{1}\, :\, \operatorname{Fin}(k),\; x\left(y_{1}\right) \ne y\left(y_{1}\right) \implies y_{1} = i\), we obtain \(j = i\).
+Applying the hypothesis \(\neg \left(j = i\right)\), we obtain \(\mathrm{False}\).
+\end{proofstep}
+The contrary assumption leads to a contradiction. Hence \(x\left(j\right) = y\left(j\right)\).
+Rewriting with \(x\left(j\right) = y\left(j\right)\), \paperlink{theorem:2}{Lemma~\ref{theorem:2}} (using \(\neg \left(j = i\right)\)) and \paperlink{premise:6164645f7a65726f}{Prerequisite~P\ref{premise:6164645f7a65726f}} gives \(y\left(j\right) = \operatorname{h\,Add}\left(x, \operatorname{basis\,Vec}\left(k, i\right), j\right)\).
+\end{proofstep}
+The proposition or its negation holds. Hence \(y\left(j\right) = \operatorname{h\,Add}\left(x, \operatorname{basis\,Vec}\left(k, i\right), j\right)\).
+\end{proofstep}
+By function extensionality, we obtain \(y = x + \operatorname{basis\,Vec}\left(k, i\right)\).
+This witness proves existence. Hence \(\exists i_{1}\, :\, \operatorname{Fin}(k),\; y = x + \operatorname{basis\,Vec}\left(k, i_{1}\right)\).
+\end{proofstep}
+Using the two conjuncts, we obtain \(\exists i_{1}\, :\, \operatorname{Fin}(k),\; y = x + \operatorname{basis\,Vec}\left(k, i_{1}\right)\).
+\end{proofstep}
+Using the existential hypothesis, we obtain \(\exists i\, :\, \operatorname{Fin}(k),\; y = x + \operatorname{basis\,Vec}\left(k, i\right)\).
+\end{proofstep}
+Consider the following case.
+\begin{proofstep}
+Assume \(\exists i\, :\, \operatorname{Fin}(k),\; y = x + \operatorname{basis\,Vec}\left(k, i\right)\).
+Use the hypothesis \(\exists i\, :\, \operatorname{Fin}(k),\; y = x + \operatorname{basis\,Vec}\left(k, i\right)\).
+Consider the following case.
+\begin{proofstep}
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+Assume \(y = x + \operatorname{basis\,Vec}\left(k, i\right)\).
+Choose the witness \(i\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(x\left(i\right) = \operatorname{h\,Add}\left(x, \operatorname{basis\,Vec}\left(k, i\right), i\right)\).
+By \paperlink{premise:4e61742e666163745f7072696d655f74776f}{Prerequisite~P\ref{premise:4e61742e666163745f7072696d655f74776f}}, we obtain \(\operatorname{Fact}\left(\operatorname{Prime}\left(2\right)\right)\).
+By \paperlink{premise:4e61742e5072696d652e6f6e655f6c7427}{Prerequisite~P\ref{premise:4e61742e5072696d652e6f6e655f6c7427}} with \(p = 2\), we obtain \(\operatorname{Fact}\left(1 < 2\right)\).
+By \paperlink{premise:5a4d6f642e6e6f6e7472697669616c}{Prerequisite~P\ref{premise:5a4d6f642e6e6f6e7472697669616c}} with \(n = 2\), we obtain \(\operatorname{Nontrivial}\left(\operatorname{ZMod}\left(2\right)\right)\).
+By \paperlink{premise:4e655a65726f2e6f6e65}{Prerequisite~P\ref{premise:4e655a65726f2e6f6e65}} with \(M_{0} = \operatorname{ZMod}\left(2\right)\), we obtain \(\operatorname{Ne\,Zero}\left(1\right)\).
+By \paperlink{premise:41646443616e63656c4d6f6e6f69642e746f497343616e63656c416464}{Prerequisite~P\ref{premise:41646443616e63656c4d6f6e6f69642e746f497343616e63656c416464}} with \(M = \operatorname{ZMod}\left(2\right)\), we obtain \(\operatorname{Is\,Cancel\,Add}\left(\operatorname{ZMod}\left(2\right)\right)\).
+By \paperlink{premise:497343616e63656c4164642e746f49734c65667443616e63656c416464}{Prerequisite~P\ref{premise:497343616e63656c4164642e746f49734c65667443616e63656c416464}} with \(G = \operatorname{ZMod}\left(2\right)\), we obtain \(\operatorname{Is\,Left\,Cancel\,Add}\left(\operatorname{ZMod}\left(2\right)\right)\).
+By \paperlink{premise:6164645f7a65726f}{Prerequisite~P\ref{premise:6164645f7a65726f}} with \(M = \operatorname{ZMod}\left(2\right)\) and \(x\left(i\right)\) in place of its parameter \(a\), we obtain \(x\left(i\right) + 0 = x\left(i\right)\).
+Use the hypothesis \(x\left(i\right) = \operatorname{h\,Add}\left(x, \operatorname{basis\,Vec}\left(k, i\right), i\right)\).
+Rewriting with \paperlink{theorem:1}{Lemma~\ref{theorem:1}} in the preceding result gives \(x\left(i\right) = x\left(i\right) + 1\).
+Chaining the equalities, we obtain \(x\left(i\right) + 0 = x\left(i\right) + 1\).
+By \paperlink{premise:6164645f6c6566745f63616e63656c}{Prerequisite~P\ref{premise:6164645f6c6566745f63616e63656c}} with \(G = \operatorname{ZMod}\left(2\right)\), we obtain \(0 = 1\).
+By \paperlink{premise:7a65726f5f6e655f6f6e65}{Prerequisite~P\ref{premise:7a65726f5f6e655f6f6e65}} with \(\alpha = \operatorname{ZMod}\left(2\right)\), we obtain \(\mathrm{False}\).
+\end{proofstep}
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(j\) in \(\operatorname{Fin}(k)\).
+Assume \(x\left(j\right) \ne \operatorname{h\,Add}\left(x, \operatorname{basis\,Vec}\left(k, i\right), j\right)\).
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(j = i\right)\).
+Rewriting with \paperlink{theorem:2}{Lemma~\ref{theorem:2}} (using \(\neg \left(j = i\right)\)) and \paperlink{premise:6164645f7a65726f}{Prerequisite~P\ref{premise:6164645f7a65726f}} gives \(x\left(j\right) = x\left(j\right) + \operatorname{basis\,Vec}\left(k, i, j\right)\).
+Applying the hypothesis \(x\left(j\right) \ne \operatorname{h\,Add}\left(x, \operatorname{basis\,Vec}\left(k, i\right), j\right)\), we obtain \(\mathrm{False}\).
+\end{proofstep}
+The contrary assumption leads to a contradiction. Hence \(j = i\).
+\end{proofstep}
+Combining the two conclusions, we obtain \(x(i) \ne \operatorname{h\,Add}(x,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} i) \land (\forall y_{1}\, :\, \operatorname{Fin}(k),\; x(y_{1}) \ne \operatorname{h\,Add}(x,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} y_{1}) \implies y_{1} = i)\).
+This witness proves existence. Hence \(\exists x_{1}\, :\, \operatorname{Fin}(k),\; x(x_{1}) \ne \operatorname{h\,Add}(x,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} x_{1}) \land (\forall y_{1}\, :\, \operatorname{Fin}(k),\; x(y_{1}) \ne \operatorname{h\,Add}(x,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} y_{1}) \implies y_{1} = x_{1})\).
+Use the hypothesis \(y = x + \operatorname{basis\,Vec}\left(k, i\right)\).
+Reversing the equality, we obtain \(x + \operatorname{basis\,Vec}\left(k, i\right) = y\).
+Substituting equals, we obtain \(\exists! i_{1}\, :\, \operatorname{Fin}(k),\; x\left(i_{1}\right) \ne y\left(i_{1}\right)\).
+\end{proofstep}
+Using the existential hypothesis, we obtain \(\exists! i\, :\, \operatorname{Fin}(k),\; x\left(i\right) \ne y\left(i\right)\).
+\end{proofstep}
+Together the two implications give the equivalence. Hence \(x \sim_{\operatorname{hypercube\,Graph}(k)} y \iff (\exists i\, :\, \operatorname{Fin}(k),\; y = x + \operatorname{basis\,Vec}(k,\allowbreak{} i))\).
+\end{proof}
+
+\begin{lemma}\label{theorem:6}
+Let \(k\) be a natural number. Let \(a\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(\sigma\) be an element of \(\operatorname{Perm}\left(\operatorname{Fin}(k)\right)\). Let \(x\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(i\) be an element of \(\operatorname{Fin}(k)\). Then
+\begin{center}
+\(\displaystyle \operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \sigma),\allowbreak{} x,\allowbreak{} i) = x(\operatorname{coe}(\sigma,\allowbreak{} i)) + a(i).\)
+\end{center}
+\end{lemma}
+
+\begin{proof}
+By definition, we obtain \(\operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \sigma),\allowbreak{} x,\allowbreak{} i) = x(\operatorname{coe}(\sigma,\allowbreak{} i)) + a(i)\).
+\end{proof}
+
+\begin{lemma}\label{theorem:7}
+Let \(k\) be a natural number. Let \(a\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(\sigma\) be an element of \(\operatorname{Perm}\left(\operatorname{Fin}(k)\right)\). Then \(\operatorname{coe}\left(\operatorname{phi\,Aut}\left(k, a, \sigma\right), 0\right) = a\).
+\end{lemma}
+
+\begin{proof}
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+Rewriting with \paperlink{theorem:6}{Lemma~\ref{theorem:6}} gives \(\operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \sigma),\allowbreak{} 0,\allowbreak{} i) = \operatorname{of\,Nat}(0,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i)) + a(i)\).
+Rewriting with \paperlink{premise:50692e7a65726f5f6170706c79}{Prerequisite~P\ref{premise:50692e7a65726f5f6170706c79}} gives \(\operatorname{of\,Nat}(0,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i)) + a(i) = 0 + a(i)\).
+Rewriting with \paperlink{premise:7a65726f5f616464}{Prerequisite~P\ref{premise:7a65726f5f616464}} gives \(0 + a\left(i\right) = a\left(i\right)\).
+\end{proofstep}
+By function extensionality, we obtain \(\operatorname{coe}\left(\operatorname{phi\,Aut}\left(k, a, \sigma\right), 0\right) = a\).
+\end{proof}
+
+\begin{lemma}\label{theorem:8}
+Let \(k\) be a natural number. Let \(a\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(\sigma\) be an element of \(\operatorname{Perm}\left(\operatorname{Fin}(k)\right)\). Let \(i\) be an element of \(\operatorname{Fin}(k)\). Then
+\begin{center}
+\(\displaystyle \operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \sigma),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} (\sigma^{-1})(i)) + a.\)
+\end{center}
+\end{lemma}
+
+\begin{proof}
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(j\) in \(\operatorname{Fin}(k)\).
+Distinguish whether \(\operatorname{coe}\left(\sigma, j\right) = i\) holds.
+Consider the following case.
+\begin{proofstep}
+Assume \(\operatorname{coe}\left(\sigma, j\right) = i\).
+By \paperlink{premise:45717569762e6170706c795f65715f6966665f65715f73796d6d5f6170706c79}{Prerequisite~P\ref{premise:45717569762e6170706c795f65715f6966665f65715f73796d6d5f6170706c79}} with \(\alpha = \operatorname{Fin}(k)\) and \(\beta = \operatorname{Fin}(k)\) and \(f = \sigma\), we obtain \(\sigma\left(j\right) = i \iff j = \left(\sigma^{-1}\right)\left(i\right)\).
+Use the hypothesis \(\operatorname{coe}\left(\sigma, j\right) = i\).
+By the forward implication, we obtain \(j = \left(\sigma^{-1}\right)\left(i\right)\).
+Rewriting with \paperlink{theorem:1}{Lemma~\ref{theorem:1}}, \(j = \left(\sigma^{-1}\right)\left(i\right)\) and \(\operatorname{coe}\left(\sigma, j\right) = i\) gives \(\operatorname{basis\,Vec}(k,\allowbreak{} i,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} j)) + a(j) = \operatorname{basis\,Vec}(k,\allowbreak{} (\sigma^{-1})(i),\allowbreak{} j) + a(j)\).
+\end{proofstep}
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(\operatorname{coe}\left(\sigma, j\right) = i\right)\).
+Assume \(j = \left(\sigma^{-1}\right)\left(i\right)\).
+By \paperlink{premise:45717569762e6170706c795f65715f6966665f65715f73796d6d5f6170706c79}{Prerequisite~P\ref{premise:45717569762e6170706c795f65715f6966665f65715f73796d6d5f6170706c79}} with \(\alpha = \operatorname{Fin}(k)\) and \(\beta = \operatorname{Fin}(k)\) and \(f = \sigma\), we obtain \(\sigma\left(j\right) = i \iff j = \left(\sigma^{-1}\right)\left(i\right)\).
+Use the hypothesis \(j = \left(\sigma^{-1}\right)\left(i\right)\).
+By the reverse implication, we obtain \(\sigma\left(j\right) = i\).
+Applying the hypothesis \(\neg \left(\operatorname{coe}\left(\sigma, j\right) = i\right)\), we obtain \(\mathrm{False}\).
+Rewriting with \paperlink{theorem:2}{Lemma~\ref{theorem:2}} (using \(j \ne \left(\sigma^{-1}\right)\left(i\right)\)) and \paperlink{theorem:2}{Lemma~\ref{theorem:2}} (using \(\neg \left(\operatorname{coe}\left(\sigma, j\right) = i\right)\)) gives \(\operatorname{basis\,Vec}(k,\allowbreak{} i,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} j)) + a(j) = \operatorname{basis\,Vec}(k,\allowbreak{} (\sigma^{-1})(i),\allowbreak{} j) + a(j)\).
+\end{proofstep}
+The proposition or its negation holds. Hence \(\operatorname{basis\,Vec}(k,\allowbreak{} i,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} j)) + a(j) = \operatorname{basis\,Vec}(k,\allowbreak{} (\sigma^{-1})(i),\allowbreak{} j) + a(j)\).
+Rewriting with \paperlink{premise:50692e6164645f6170706c79}{Prerequisite~P\ref{premise:50692e6164645f6170706c79}} in the preceding result gives \(\operatorname{basis\,Vec}(k,\allowbreak{} i,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} j)) + a(j) = \operatorname{h\,Add}(\operatorname{basis\,Vec}(k,\allowbreak{} (\sigma^{-1})(i)),\allowbreak{} a,\allowbreak{} j)\).
+Rewriting with \paperlink{theorem:6}{Lemma~\ref{theorem:6}} in the preceding result gives \(\operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \sigma),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} j) = \operatorname{h\,Add}(\operatorname{basis\,Vec}(k,\allowbreak{} (\sigma^{-1})(i)),\allowbreak{} a,\allowbreak{} j)\).
+\end{proofstep}
+By function extensionality, we obtain \(\operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \sigma),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} (\sigma^{-1})(i)) + a\).
+\end{proof}
+
+\begin{lemma}\label{theorem:9}
+Let \(k\) be a natural number. Let \(f\) be a graph isomorphism from \(\operatorname{hypercube\,Graph}\left(k\right)\) to \(\operatorname{hypercube\,Graph}\left(k\right)\). Assume \(\operatorname{coe}\left(f, 0\right) = 0\). Then
+\begin{center}
+\(\displaystyle \exists \sigma\, :\, \operatorname{Perm}(\operatorname{Fin}(k)),\; \forall i\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i)).\)
+\end{center}
+\end{lemma}
+
+\begin{proof}
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+By \paperlink{theorem:5}{Lemma~\ref{theorem:5}} with \(x = 0\) and \(y = \operatorname{basis\,Vec}\left(k, i\right)\), we obtain \(0 \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{basis\,Vec}(k,\allowbreak{} i) \iff (\exists i_{1}\, :\, \operatorname{Fin}(k),\; \operatorname{basis\,Vec}(k,\allowbreak{} i) = 0 + \operatorname{basis\,Vec}(k,\allowbreak{} i_{1}))\).
+Choose the witness \(i\).
+Using \paperlink{premise:7a65726f5f616464}{Prerequisite~P\ref{premise:7a65726f5f616464}} with \(M = \operatorname{Cube\,Vertex}\left(k\right)\) and \(a = \operatorname{basis\,Vec}\left(k, i\right)\) in reverse gives \(\operatorname{basis\,Vec}\left(k, i\right) = 0 + \operatorname{basis\,Vec}\left(k, i\right)\).
+This witness proves existence. Hence \(\exists i_{1}\, :\, \operatorname{Fin}(k),\; \operatorname{basis\,Vec}(k,\allowbreak{} i) = 0 + \operatorname{basis\,Vec}(k,\allowbreak{} i_{1})\).
+By the reverse implication, we obtain \(0 \sim_{\operatorname{hypercube\,Graph}\left(k\right)} \operatorname{basis\,Vec}\left(k, i\right)\).
+By \paperlink{premise:53696d706c6547726170682e49736f2e6d61705f61646a5f696666}{Prerequisite~P\ref{premise:53696d706c6547726170682e49736f2e6d61705f61646a5f696666}} with \(V = \operatorname{Cube\,Vertex}\left(k\right)\) and \(W = \operatorname{Cube\,Vertex}\left(k\right)\), we obtain \(\operatorname{coe}(f,\allowbreak{} 0) \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) \iff 0 \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{basis\,Vec}(k,\allowbreak{} i)\).
+Use the previously proved fact \(0 \sim_{\operatorname{hypercube\,Graph}\left(k\right)} \operatorname{basis\,Vec}\left(k, i\right)\).
+By the reverse implication, we obtain \(\operatorname{coe}(f,\allowbreak{} 0) \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))\).
+By \paperlink{theorem:5}{Lemma~\ref{theorem:5}} with \(x = 0\) and \(y = \operatorname{coe}\left(f, \operatorname{basis\,Vec}\left(k, i\right)\right)\), we obtain \(0 \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) \iff (\exists i_{1}\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = 0 + \operatorname{basis\,Vec}(k,\allowbreak{} i_{1}))\).
+Use the previously proved fact \(\operatorname{coe}(f,\allowbreak{} 0) \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))\).
+Rewriting with \(\operatorname{coe}\left(f, 0\right) = 0\) in the preceding result gives \(0 \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))\).
+By the forward implication, we obtain \(\exists i_{1}\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = 0 + \operatorname{basis\,Vec}(k,\allowbreak{} i_{1})\).
+Consider the following case.
+\begin{proofstep}
+Fix \(j\) in \(\operatorname{Fin}(k)\).
+Assume \(\operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = 0 + \operatorname{basis\,Vec}(k,\allowbreak{} j)\).
+Choose the witness \(j\).
+Use the hypothesis \(\operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = 0 + \operatorname{basis\,Vec}(k,\allowbreak{} j)\).
+By \paperlink{premise:7a65726f5f616464}{Prerequisite~P\ref{premise:7a65726f5f616464}} with \(M = \operatorname{Cube\,Vertex}\left(k\right)\) and \(a = \operatorname{basis\,Vec}\left(k, j\right)\), we obtain \(0 + \operatorname{basis\,Vec}\left(k, j\right) = \operatorname{basis\,Vec}\left(k, j\right)\).
+Chaining the equalities, we obtain \(\operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j)\).
+This witness proves existence. Hence \(\exists j_{1}\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j_{1})\).
+\end{proofstep}
+Using the existential hypothesis, we obtain \(\exists j\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j)\).
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+Fix \(j\) in \(\operatorname{Fin}(k)\).
+Assume \((i_{1} \mapsto \text{the fixed choice from }\{j_{1}\in \operatorname{Fin}(k) \mid \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i_{1})) = \operatorname{basis\,Vec}(k,\allowbreak{} j_{1})\})(i) = (i_{1} \mapsto \text{the fixed choice from }\{j_{1}\in \operatorname{Fin}(k) \mid \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i_{1})) = \operatorname{basis\,Vec}(k,\allowbreak{} j_{1})\})(j)\).
+Rewriting with \((i_{1} \mapsto \text{the fixed choice from }\{j_{1}\in \operatorname{Fin}(k) \mid \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i_{1})) = \operatorname{basis\,Vec}(k,\allowbreak{} j_{1})\})(i) = (i_{1} \mapsto \text{the fixed choice from }\{j_{1}\in \operatorname{Fin}(k) \mid \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i_{1})) = \operatorname{basis\,Vec}(k,\allowbreak{} j_{1})\})(j)\), \paperlink{premise:436c6173736963616c2e63686f6f73655f73706563}{Prerequisite~P\ref{premise:436c6173736963616c2e63686f6f73655f73706563}} and \(\forall i\, :\, \operatorname{Fin}(k),\; \exists j\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j)\) gives \(\operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} j))\).
+By \paperlink{premise:52656c49736f2e696e6a656374697665}{Prerequisite~P\ref{premise:52656c49736f2e696e6a656374697665}} with \(\alpha = \operatorname{Cube\,Vertex}\left(k\right)\) and \(\beta = \operatorname{Cube\,Vertex}\left(k\right)\) and \(e = f\), we obtain \(\operatorname{basis\,Vec}\left(k, i\right) = \operatorname{basis\,Vec}\left(k, j\right)\).
+By \paperlink{theorem:3}{Lemma~\ref{theorem:3}}, we obtain \(i = j\).
+Choose the witness \(\operatorname{of\,Bijective}(i \mapsto \text{the fixed choice from }\{j\in \operatorname{Fin}(k) \mid \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j)\})\).
+By \paperlink{premise:46696e6974652e6f665f66696e74797065}{Prerequisite~P\ref{premise:46696e6974652e6f665f66696e74797065}} with \(\alpha = \operatorname{Fin}(k)\), we obtain \(\operatorname{Finite}\left(\operatorname{Fin}(k)\right)\).
+By \paperlink{premise:46696e6974652e696e6a6563746976655f6966665f62696a656374697665}{Prerequisite~P\ref{premise:46696e6974652e696e6a6563746976655f6966665f62696a656374697665}} with \(\alpha = \operatorname{Fin}(k)\), we obtain \((i \mapsto \text{the fixed choice from }\{j\in \operatorname{Fin}(k) \mid \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j)\})\text{ is injective} \iff (i \mapsto \text{the fixed choice from }\{j\in \operatorname{Fin}(k) \mid \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j)\})\text{ is bijective}\).
+Use the previously proved fact \((i \mapsto \text{the fixed choice from }\{j\in \operatorname{Fin}(k) \mid \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j)\})\text{ is injective}\).
+By the forward implication, we obtain \((i \mapsto \text{the fixed choice from }\{j\in \operatorname{Fin}(k) \mid \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j)\})\text{ is bijective}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+Applying the hypothesis \(\forall i\, :\, \operatorname{Fin}(k),\; \exists j\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j)\), we obtain \(\exists j\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j)\).
+By \paperlink{premise:436c6173736963616c2e63686f6f73655f73706563}{Prerequisite~P\ref{premise:436c6173736963616c2e63686f6f73655f73706563}} with \(\alpha = \operatorname{Fin}(k)\), we obtain \(\operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} \text{the fixed choice from }\{j\in \operatorname{Fin}(k) \mid \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} j)\})\).
+\end{proofstep}
+This witness proves existence. Hence \(\exists \sigma\, :\, \operatorname{Perm}(\operatorname{Fin}(k)),\; \forall i\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i))\).
+\end{proof}
+
+\begin{lemma}\label{theorem:10}
+Let \(k\) be a natural number. Let \(x\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(i\) be an element of \(\operatorname{Fin}(k)\). Then \(i \in \operatorname{cube\,Support}\left(k, x\right) \iff x\left(i\right) \ne 0\).
+\end{lemma}
+
+\begin{proof}
+Rewriting with \paperlink{premise:46696e7365742e6d656d5f66696c746572}{Prerequisite~P\ref{premise:46696e7365742e6d656d5f66696c746572}}, \paperlink{premise:46696e7365742e6d656d5f756e6976}{Prerequisite~P\ref{premise:46696e7365742e6d656d5f756e6976}}, \paperlink{premise:747275655f616e64}{Prerequisite~P\ref{premise:747275655f616e64}} and \paperlink{premise:6966665f73656c66}{Prerequisite~P\ref{premise:6966665f73656c66}} gives \(i \in \operatorname{cube\,Support}\left(k, x\right) \iff x\left(i\right) \ne 0\).
+\end{proof}
+
+\begin{lemma}\label{theorem:11}
+Let \(k\) be a natural number. Let \(x\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(i\) be an element of \(\operatorname{Fin}(k)\). Assume \(x\left(i\right) \ne 0\). Then
+\begin{center}
+\(\displaystyle \operatorname{cube\,Support}(k,\allowbreak{} x + \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{cube\,Support}(k,\allowbreak{} x) \setminus \{i\}.\)
+\end{center}
+\end{lemma}
+
+\begin{proof}
+We first prove the following auxiliary lemma.
+\par\smallskip\noindent\paperlineanchor{aux:11:1}\textbf{Auxiliary lemma~11.1.} Let \(a\) be an element of \(\operatorname{ZMod}\left(2\right)\). Assume \(a \ne 0\). Then \(a = 1\).
+\par\noindent\emph{Proof of the auxiliary lemma.} By \paperlink{premise:46696e747970652e636f6d706c657465}{Prerequisite~P\ref{premise:46696e747970652e636f6d706c657465}} with \(\alpha = \operatorname{ZMod}\left(2\right)\) and \(x = a\), we obtain \(a \in \operatorname{elems}\).
+By definition, we obtain \(\operatorname{fin\,Range}\left(1 + 1\right) = \operatorname{fin\,Range}\left(1 + 1\right)\).
+By \paperlink{premise:46696e747970652e636f6d706c657465}{Prerequisite~P\ref{premise:46696e747970652e636f6d706c657465}} with \(\alpha = \operatorname{ZMod}\left(2\right)\) and \(x = a\), we obtain \(a \in \operatorname{elems}\).
+By reflexivity, we obtain \(\text{the proof of }(a \in \operatorname{elems})\text{ agrees under transport with the proof of }(a \in \operatorname{elems})\).
+Consider the possible forms of \(a \in \operatorname{elems}\).
+\emph{Head case.}
+\begin{proofstep}
+Fix \(\mathit{as}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{fin\,Range}\left(1 + 1\right) = \langle a\rangle \mathbin{\Vert} \mathit{as}\).
+Use the hypothesis \(\operatorname{fin\,Range}\left(1 + 1\right) = \langle a\rangle \mathbin{\Vert} \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) = a\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) \ne 0\).
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) \in \operatorname{elems}\).
+Assume \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\text{the proof of }(\operatorname{Fin\mathord{:}mk}(0) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(0),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+By definition, we obtain \(\operatorname{Fin\mathord{:}mk}\left(0\right) = \operatorname{Fin\mathord{:}mk}\left(0\right)\).
+Applying the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(0\right) \ne 0\), we obtain \(\mathrm{False}\).
+The contradiction rules out this case. Hence \(\operatorname{Fin\mathord{:}mk}\left(0\right) = 1\).
+\end{proofstep}
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+Substituting equals, we obtain \(\text{the proof of }(\operatorname{Fin\mathord{:}mk}(0) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(0),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \mathit{as}) \implies \operatorname{Fin\mathord{:}mk}(0) = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(0\right) = a\).
+Use the hypothesis \(a \ne 0\).
+By \paperlink{premise:46696e747970652e636f6d706c657465}{Prerequisite~P\ref{premise:46696e747970652e636f6d706c657465}} with \(\alpha = \operatorname{ZMod}\left(2\right)\) and \(x = a\), we obtain \(a \in \operatorname{elems}\).
+Substituting equals, we obtain \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \mathit{as} \implies \text{the proof of }(a \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle a\rangle \mathbin{\Vert} \mathit{as}) \implies a = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }(a \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle a\rangle \mathbin{\Vert} \mathit{as}) \implies a = 1\).
+\end{proofstep}
+\emph{Tail case.}
+\begin{proofstep}
+Fix \(b\) in \(\operatorname{ZMod}\left(2\right)\).
+Fix \(\mathit{as}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{Mem}\left(a, \mathit{as}\right)\).
+Assume \(\operatorname{fin\,Range}\left(1 + 1\right) = \langle b\rangle \mathbin{\Vert} \mathit{as}\).
+Use the hypothesis \(\operatorname{fin\,Range}\left(1 + 1\right) = \langle b\rangle \mathbin{\Vert} \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) = b\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Mem}\left(a, \langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle\right)\).
+Assume \(\text{the proof of }(a \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Use the hypothesis \(\operatorname{Mem}\left(a, \langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle\right)\).
+By definition, we obtain \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle \operatorname{Fin\mathord{:}mk}(1)\rangle\).
+Use the hypothesis \(\operatorname{Mem}\left(a, \langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle\right)\).
+By reflexivity, we obtain \(\text{the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Consider the possible forms of \(a_{2}\).
+\emph{Head case.}
+\begin{proofstep}
+Fix \(\mathit{as}_{1}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle a\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle a\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(1\right) = a\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(1\right) \ne 0\).
+Assume \(\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Assume \(\langle\,\rangle = \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\text{the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+By definition, we obtain \(\operatorname{Fin\mathord{:}mk}\left(1\right) = \operatorname{Fin\mathord{:}mk}\left(1\right)\).
+\end{proofstep}
+Use the hypothesis \(\langle\,\rangle = \mathit{as}_{1}\).
+Substituting equals, we obtain \(\text{the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies \operatorname{Fin\mathord{:}mk}(1) = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(1\right) = a\).
+Use the hypothesis \(a \ne 0\).
+Use the hypothesis \(\operatorname{Mem}\left(a, \langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle\right)\).
+Substituting equals, we obtain \(\langle\,\rangle = \mathit{as}_{1} \implies \text{the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle a\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies a = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle a\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies a = 1\).
+\end{proofstep}
+\emph{Tail case.}
+\begin{proofstep}
+Fix \(b_{1}\) in \(\operatorname{ZMod}\left(2\right)\).
+Fix \(\mathit{as}_{1}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{Mem}\left(a, \mathit{as}_{1}\right)\).
+Assume \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(1\right) = b_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\langle\,\rangle = \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Mem}\left(a, \langle\,\rangle\right)\).
+Assume \(\text{the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Use the hypothesis \(\operatorname{Mem}\left(a, \langle\,\rangle\right)\).
+By definition, we obtain \(\langle\,\rangle = \langle\,\rangle\).
+Use the hypothesis \(\operatorname{Mem}\left(a, \langle\,\rangle\right)\).
+By reflexivity, we obtain \(\text{the proof of }\operatorname{Mem}(a,\allowbreak{} \langle\,\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle\,\rangle)\).
+Consider the possible forms of \(a_{4}\).
+\emph{Head case.}
+\begin{proofstep}
+Fix \(\mathit{as}_{2}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\langle\,\rangle = \langle a\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+Use the hypothesis \(\langle\,\rangle = \langle a\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\operatorname{no\,Confusion\,Type}(\text{the proof of }\operatorname{Mem}(a,\allowbreak{} \langle\,\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle a\rangle \mathbin{\Vert} \mathit{as}_{2}) \implies a = 1,\allowbreak{} \langle\,\rangle,\allowbreak{} \langle a\rangle \mathbin{\Vert} \mathit{as}_{2})\).
+\end{proofstep}
+\emph{Tail case.}
+\begin{proofstep}
+Fix \(b_{2}\) in \(\operatorname{ZMod}\left(2\right)\).
+Fix \(\mathit{as}_{2}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{Mem}\left(a, \mathit{as}_{2}\right)\).
+Assume \(\langle\,\rangle = \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+Use the hypothesis \(\langle\,\rangle = \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\operatorname{no\,Confusion\,Type}(\text{the proof of }\operatorname{Mem}(a,\allowbreak{} \langle\,\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2}) \implies a = 1,\allowbreak{} \langle\,\rangle,\allowbreak{} \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2})\).
+\end{proofstep}
+This proves \(a = 1\).
+\end{proofstep}
+Use the hypothesis \(\langle\,\rangle = \mathit{as}_{1}\).
+Use the hypothesis \(\operatorname{Mem}\left(a, \mathit{as}_{1}\right)\).
+Substituting equals, we obtain \(\text{the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies a = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(1\right) = b_{1}\).
+Substituting equals, we obtain \(\langle\,\rangle = \mathit{as}_{1} \implies \text{the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies a = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies a = 1\).
+\end{proofstep}
+This proves \(a = 1\).
+\end{proofstep}
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+Use the hypothesis \(\operatorname{Mem}\left(a, \mathit{as}\right)\).
+Substituting equals, we obtain \(\text{the proof of }(a \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \mathit{as}) \implies a = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(0\right) = b\).
+Substituting equals, we obtain \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \mathit{as} \implies \text{the proof of }(a \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle b\rangle \mathbin{\Vert} \mathit{as}) \implies a = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }(a \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(a,\allowbreak{} \langle b\rangle \mathbin{\Vert} \mathit{as}) \implies a = 1\).
+\end{proofstep}
+This proves \(a = 1\).
+
+\par\smallskip\noindent\emph{Proof of the main assertion.}\enspace
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(j\) in \(\operatorname{Fin}(k)\).
+Distinguish whether \(j = i\) holds.
+Consider the following case.
+\begin{proofstep}
+Assume \(j = i\).
+Use the hypothesis \(x\left(i\right) \ne 0\).
+The substitution uses the following argument.
+\begin{proofstep}
+By definition, we obtain \(\operatorname{decide}\left(1 + 1 = 0\right) = \mathrm{true}\).
+By \paperlink{premise:6f665f6465636964655f65715f74727565}{Prerequisite~P\ref{premise:6f665f6465636964655f65715f74727565}}, we obtain \(1 + 1 = 0\).
+Use the previously proved fact \(1 + 1 = 0\).
+\end{proofstep}
+Use the hypothesis \(x\left(i\right) \ne 0\).
+Rewriting with \paperlink{theorem:10}{Lemma~\ref{theorem:10}}, \paperlink{aux:11:1}{Auxiliary lemma~11.1} (using \(x\left(i\right) \ne 0\)), \paperlink{theorem:1}{Lemma~\ref{theorem:1}}, \paperlink{premise:6e655f73656c665f6966665f66616c7365}{Prerequisite~P\ref{premise:6e655f73656c665f6966665f66616c7365}}, \paperlink{premise:46696e7365742e6d656d5f6572617365}{Prerequisite~P\ref{premise:46696e7365742e6d656d5f6572617365}}, \paperlink{premise:66616c73655f616e64}{Prerequisite~P\ref{premise:66616c73655f616e64}}, \paperlink{premise:6966665f73656c66}{Prerequisite~P\ref{premise:6966665f73656c66}} and the identity established above gives \(i \in \operatorname{cube\,Support}(k,\allowbreak{} x + \operatorname{basis\,Vec}(k,\allowbreak{} i)) \iff i \in \operatorname{cube\,Support}(k,\allowbreak{} x) \setminus \{i\}\).
+Use the hypothesis \(j = i\).
+Reversing the equality, we obtain \(i = j\).
+Substituting equals, we obtain \(j \in \operatorname{cube\,Support}(k,\allowbreak{} x + \operatorname{basis\,Vec}(k,\allowbreak{} i)) \iff j \in \operatorname{cube\,Support}(k,\allowbreak{} x) \setminus \{i\}\).
+\end{proofstep}
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(j = i\right)\).
+Consider the following case.
+\begin{proofstep}
+Assume \(x\left(j\right) \ne 0\).
+Use the hypothesis \(\neg \left(j = i\right)\).
+Use the hypothesis \(x\left(j\right) \ne 0\).
+Combining the two conclusions, we obtain \(j \ne i \land x\left(j\right) \ne 0\).
+\end{proofstep}
+Taking the second conjunct, we obtain \(j \ne i \land x\left(j\right) \ne 0 \implies x\left(j\right) \ne 0\).
+Together the two implications give the equivalence. Hence \(x\left(j\right) \ne 0 \iff j \ne i \land x\left(j\right) \ne 0\).
+Rewriting with \paperlink{theorem:10}{Lemma~\ref{theorem:10}}, \paperlink{theorem:2}{Lemma~\ref{theorem:2}} (using \(\neg \left(j = i\right)\)), \paperlink{premise:6164645f7a65726f}{Prerequisite~P\ref{premise:6164645f7a65726f}} and \paperlink{premise:46696e7365742e6d656d5f6572617365}{Prerequisite~P\ref{premise:46696e7365742e6d656d5f6572617365}} in the preceding result gives \(j \in \operatorname{cube\,Support}(k,\allowbreak{} x + \operatorname{basis\,Vec}(k,\allowbreak{} i)) \iff j \in \operatorname{cube\,Support}(k,\allowbreak{} x) \setminus \{i\}\).
+\end{proofstep}
+The proposition or its negation holds. Hence \(j \in \operatorname{cube\,Support}(k,\allowbreak{} x + \operatorname{basis\,Vec}(k,\allowbreak{} i)) \iff j \in \operatorname{cube\,Support}(k,\allowbreak{} x) \setminus \{i\}\).
+\end{proofstep}
+By \paperlink{premise:46696e7365742e657874}{Prerequisite~P\ref{premise:46696e7365742e657874}} with \(\alpha = \operatorname{Fin}(k)\), we obtain \(\operatorname{cube\,Support}(k,\allowbreak{} x + \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{cube\,Support}(k,\allowbreak{} x) \setminus \{i\}\).
+\end{proof}
+
+\begin{lemma}\label{theorem:12}
+Let \(k\) be a natural number. Let \(x\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(i\) be an element of \(\operatorname{Fin}(k)\). Assume \(x\left(i\right) \ne 0\). Then
+\begin{center}
+\(\displaystyle |\operatorname{cube\,Support}(k,\allowbreak{} x + \operatorname{basis\,Vec}(k,\allowbreak{} i))| < |\operatorname{cube\,Support}(k,\allowbreak{} x)|.\)
+\end{center}
+\end{lemma}
+
+\begin{proof}
+By \paperlink{theorem:11}{Lemma~\ref{theorem:11}} applied to \(x\left(i\right) \ne 0\), we have \(\operatorname{cube\,Support}(k,\allowbreak{} x + \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{cube\,Support}(k,\allowbreak{} x) \setminus \{i\}\).
+Substituting by \paperlink{theorem:11}{Lemma~\ref{theorem:11}} applied to \(x\left(i\right) \ne 0\) reduces the claim to \(|\operatorname{cube\,Support}(k,\allowbreak{} x) \setminus \{i\}| < |\operatorname{cube\,Support}(k,\allowbreak{} x)|\).
+By \paperlink{theorem:10}{Lemma~\ref{theorem:10}}, we have \(i \in \operatorname{cube\,Support}\left(k, x\right) \iff x\left(i\right) \ne 0\).
+By \paperlink{premise:4966662e6d7072}{Prerequisite~P\ref{premise:4966662e6d7072}} applied to \(i \in \operatorname{cube\,Support}\left(k, x\right) \iff x\left(i\right) \ne 0\) and \(x\left(i\right) \ne 0\), we have \(i \in \operatorname{cube\,Support}\left(k, x\right)\).
+By \paperlink{premise:46696e7365742e65726173655f73737562736574}{Prerequisite~P\ref{premise:46696e7365742e65726173655f73737562736574}} applied to \(i \in \operatorname{cube\,Support}\left(k, x\right)\), we have \(\operatorname{cube\,Support}(k,\allowbreak{} x) \setminus \{i\} \subsetneq \operatorname{cube\,Support}(k,\allowbreak{} x)\).
+By \paperlink{premise:46696e7365742e636172645f6c745f63617264}{Prerequisite~P\ref{premise:46696e7365742e636172645f6c745f63617264}} applied to \(\operatorname{cube\,Support}(k,\allowbreak{} x) \setminus \{i\} \subsetneq \operatorname{cube\,Support}(k,\allowbreak{} x)\), we obtain \(|\operatorname{cube\,Support}(k,\allowbreak{} x) \setminus \{i\}| < |\operatorname{cube\,Support}(k,\allowbreak{} x)|\).
+\end{proof}
+
+\begin{lemma}\label{theorem:13}
+Let \(k\) be a natural number. Let \(x\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(v\) be an element of \(\operatorname{Cube\,Vertex}\left(k\right)\). Let \(i\) be an element of \(\operatorname{Fin}(k)\). Let \(j\) be an element of \(\operatorname{Fin}(k)\). Assume \(i \ne j\). Assume \(x + \operatorname{basis\,Vec}\left(k, i\right) \sim_{\operatorname{hypercube\,Graph}\left(k\right)} v\). Assume \(x + \operatorname{basis\,Vec}\left(k, j\right) \sim_{\operatorname{hypercube\,Graph}\left(k\right)} v\). Then
+\begin{center}
+\(\displaystyle v = x \lor v = x + \operatorname{basis\,Vec}(k,\allowbreak{} j) + \operatorname{basis\,Vec}(k,\allowbreak{} i).\)
+\end{center}
+\end{lemma}
+
+\begin{proof}
+By \paperlink{theorem:5}{Lemma~\ref{theorem:5}} with \(x + \operatorname{basis\,Vec}\left(k, i\right)\) in place of its parameter \(x\) and \(y = v\), we obtain \(x + \operatorname{basis\,Vec}(k,\allowbreak{} i) \sim_{\operatorname{hypercube\,Graph}(k)} v \iff (\exists i_{1}\, :\, \operatorname{Fin}(k),\; v = x + \operatorname{basis\,Vec}(k,\allowbreak{} i) + \operatorname{basis\,Vec}(k,\allowbreak{} i_{1}))\).
+Use the hypothesis \(x + \operatorname{basis\,Vec}\left(k, i\right) \sim_{\operatorname{hypercube\,Graph}\left(k\right)} v\).
+By the forward implication, we obtain \(\exists i_{1}\, :\, \operatorname{Fin}(k),\; v = x + \operatorname{basis\,Vec}(k,\allowbreak{} i) + \operatorname{basis\,Vec}(k,\allowbreak{} i_{1})\).
+Consider the following case.
+\begin{proofstep}
+Fix \(p\) in \(\operatorname{Fin}(k)\).
+Assume \(v = x + \operatorname{basis\,Vec}\left(k, i\right) + \operatorname{basis\,Vec}\left(k, p\right)\).
+By \paperlink{theorem:5}{Lemma~\ref{theorem:5}} with \(x + \operatorname{basis\,Vec}\left(k, j\right)\) in place of its parameter \(x\) and \(y = v\), we obtain \(x + \operatorname{basis\,Vec}(k,\allowbreak{} j) \sim_{\operatorname{hypercube\,Graph}(k)} v \iff (\exists i_{1}\, :\, \operatorname{Fin}(k),\; v = x + \operatorname{basis\,Vec}(k,\allowbreak{} j) + \operatorname{basis\,Vec}(k,\allowbreak{} i_{1}))\).
+Use the hypothesis \(x + \operatorname{basis\,Vec}\left(k, j\right) \sim_{\operatorname{hypercube\,Graph}\left(k\right)} v\).
+By the forward implication, we obtain \(\exists i_{1}\, :\, \operatorname{Fin}(k),\; v = x + \operatorname{basis\,Vec}(k,\allowbreak{} j) + \operatorname{basis\,Vec}(k,\allowbreak{} i_{1})\).
+Consider the following case.
+\begin{proofstep}
+Fix \(q\) in \(\operatorname{Fin}(k)\).
+Assume \(v = x + \operatorname{basis\,Vec}\left(k, j\right) + \operatorname{basis\,Vec}\left(k, q\right)\).
+Distinguish whether \(p = i\) holds.
+Consider the following case.
+\begin{proofstep}
+Assume \(p = i\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(v = x + \operatorname{basis\,Vec}\left(k, i\right) + \operatorname{basis\,Vec}\left(k, i\right)\).
+Use the hypothesis \(v = x + \operatorname{basis\,Vec}\left(k, i\right) + \operatorname{basis\,Vec}\left(k, i\right)\).
+By \paperlink{theorem:4}{Lemma~\ref{theorem:4}}, we obtain \(x + \operatorname{basis\,Vec}\left(k, i\right) + \operatorname{basis\,Vec}\left(k, i\right) = x\).
+Chaining the equalities, we obtain \(v = x\).
+The first alternative suffices. Hence \(v = x \lor v = x + \operatorname{basis\,Vec}\left(k, j\right) + \operatorname{basis\,Vec}\left(k, i\right)\).
+\end{proofstep}
+Use the hypothesis \(p = i\).
+Reversing the equality, we obtain \(i = p\).
+Use the hypothesis \(v = x + \operatorname{basis\,Vec}\left(k, i\right) + \operatorname{basis\,Vec}\left(k, p\right)\).
+Substituting equals, we obtain \(v = x \lor v = x + \operatorname{basis\,Vec}\left(k, j\right) + \operatorname{basis\,Vec}\left(k, i\right)\).
+\end{proofstep}
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(p = i\right)\).
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(q = i\right)\).
+Use the hypothesis \(v = x + \operatorname{basis\,Vec}\left(k, i\right) + \operatorname{basis\,Vec}\left(k, p\right)\).
+Reversing the equality, we obtain \(x + \operatorname{basis\,Vec}\left(k, i\right) + \operatorname{basis\,Vec}\left(k, p\right) = v\).
+Use the hypothesis \(v = x + \operatorname{basis\,Vec}\left(k, j\right) + \operatorname{basis\,Vec}\left(k, q\right)\).
+Chaining the equalities, we obtain \(x + \operatorname{basis\,Vec}(k,\allowbreak{} i) + \operatorname{basis\,Vec}(k,\allowbreak{} p) = x + \operatorname{basis\,Vec}(k,\allowbreak{} j) + \operatorname{basis\,Vec}(k,\allowbreak{} q)\).
+Evaluating the equal functions at the same argument, we obtain \(\operatorname{h\,Add}(x + \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} p),\allowbreak{} i) = \operatorname{h\,Add}(x + \operatorname{basis\,Vec}(k,\allowbreak{} j),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} q),\allowbreak{} i)\).
+By \paperlink{premise:4e61742e666163745f7072696d655f74776f}{Prerequisite~P\ref{premise:4e61742e666163745f7072696d655f74776f}}, we obtain \(\operatorname{Fact}\left(\operatorname{Prime}\left(2\right)\right)\).
+By \paperlink{premise:4e61742e5072696d652e6f6e655f6c7427}{Prerequisite~P\ref{premise:4e61742e5072696d652e6f6e655f6c7427}} with \(2\) in place of its parameter \(p\), we obtain \(\operatorname{Fact}\left(1 < 2\right)\).
+By \paperlink{premise:5a4d6f642e6e6f6e7472697669616c}{Prerequisite~P\ref{premise:5a4d6f642e6e6f6e7472697669616c}} with \(n = 2\), we obtain \(\operatorname{Nontrivial}\left(\operatorname{ZMod}\left(2\right)\right)\).
+By \paperlink{premise:4e655a65726f2e6f6e65}{Prerequisite~P\ref{premise:4e655a65726f2e6f6e65}} with \(M_{0} = \operatorname{ZMod}\left(2\right)\), we obtain \(\operatorname{Ne\,Zero}\left(1\right)\).
+By \paperlink{premise:41646443616e63656c4d6f6e6f69642e746f497343616e63656c416464}{Prerequisite~P\ref{premise:41646443616e63656c4d6f6e6f69642e746f497343616e63656c416464}} with \(M = \operatorname{ZMod}\left(2\right)\), we obtain \(\operatorname{Is\,Cancel\,Add}\left(\operatorname{ZMod}\left(2\right)\right)\).
+By \paperlink{premise:497343616e63656c4164642e746f49734c65667443616e63656c416464}{Prerequisite~P\ref{premise:497343616e63656c4164642e746f49734c65667443616e63656c416464}} with \(G = \operatorname{ZMod}\left(2\right)\), we obtain \(\operatorname{Is\,Left\,Cancel\,Add}\left(\operatorname{ZMod}\left(2\right)\right)\).
+Use the previously proved fact \(\operatorname{h\,Add}(x + \operatorname{basis\,Vec}(k,\allowbreak{} i),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} p),\allowbreak{} i) = \operatorname{h\,Add}(x + \operatorname{basis\,Vec}(k,\allowbreak{} j),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} q),\allowbreak{} i)\).
+Rewriting with \paperlink{theorem:1}{Lemma~\ref{theorem:1}}, \paperlink{theorem:2}{Lemma~\ref{theorem:2}}, \paperlink{premise:4e652e73796d6d}{Prerequisite~P\ref{premise:4e652e73796d6d}} (using \(\neg \left(p = i\right)\)), \paperlink{premise:6164645f7a65726f}{Prerequisite~P\ref{premise:6164645f7a65726f}}, \paperlink{theorem:2}{Lemma~\ref{theorem:2}} (using \(i \ne j\)) and \paperlink{premise:4e652e73796d6d}{Prerequisite~P\ref{premise:4e652e73796d6d}} (using \(\neg \left(q = i\right)\)) in the preceding result gives \(x\left(i\right) + 1 = x\left(i\right)\).
+Using \paperlink{premise:6164645f7a65726f}{Prerequisite~P\ref{premise:6164645f7a65726f}} with \(M = \operatorname{ZMod}\left(2\right)\) and \(a = x\left(i\right)\) in reverse gives \(x\left(i\right) = x\left(i\right) + 0\).
+Chaining the equalities, we obtain \(x\left(i\right) + 1 = x\left(i\right) + 0\).
+By \paperlink{premise:6164645f6c6566745f63616e63656c}{Prerequisite~P\ref{premise:6164645f6c6566745f63616e63656c}} with \(G = \operatorname{ZMod}\left(2\right)\), we obtain \(1 = 0\).
+By \paperlink{premise:6f6e655f6e655f7a65726f}{Prerequisite~P\ref{premise:6f6e655f6e655f7a65726f}} with \(\alpha = \operatorname{ZMod}\left(2\right)\), we obtain \(\mathrm{False}\).
+\end{proofstep}
+The contrary assumption leads to a contradiction. Hence \(q = i\).
+Use the hypothesis \(v = x + \operatorname{basis\,Vec}\left(k, j\right) + \operatorname{basis\,Vec}\left(k, q\right)\).
+Use the previously proved fact \(q = i\).
+Substituting equals, we obtain \(v = x + \operatorname{basis\,Vec}\left(k, j\right) + \operatorname{basis\,Vec}\left(k, i\right)\).
+The second alternative suffices. Hence \(v = x \lor v = x + \operatorname{basis\,Vec}\left(k, j\right) + \operatorname{basis\,Vec}\left(k, i\right)\).
+\end{proofstep}
+The proposition or its negation holds. Hence \(v = x \lor v = x + \operatorname{basis\,Vec}\left(k, j\right) + \operatorname{basis\,Vec}\left(k, i\right)\).
+\end{proofstep}
+Using the existential hypothesis, we obtain \(v = x \lor v = x + \operatorname{basis\,Vec}\left(k, j\right) + \operatorname{basis\,Vec}\left(k, i\right)\).
+\end{proofstep}
+Using the existential hypothesis, we obtain \(v = x \lor v = x + \operatorname{basis\,Vec}\left(k, j\right) + \operatorname{basis\,Vec}\left(k, i\right)\).
+\end{proof}
+
+\begin{lemma}\label{theorem:14}
+Let \(k\) be a natural number. Let \(f\) be a graph isomorphism from \(\operatorname{hypercube\,Graph}\left(k\right)\) to \(\operatorname{hypercube\,Graph}\left(k\right)\). Assume \(\operatorname{coe}\left(f, 0\right) = 0\). Assume \(\forall i\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} i)\). Then \(f = \operatorname{Simple\,Graph\mathord{:}Iso\mathord{:}refl}\).
+\end{lemma}
+
+\begin{proof}
+Fix \(n\) in \(\mathbb{N}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(n_{1}\) in \(\mathbb{N}\).
+Assume as induction hypothesis that \(\forall m\, :\, \mathbb{N},\; m < n_{1} \implies (\forall x\, :\, \operatorname{Cube\,Vertex}(k),\; |\operatorname{cube\,Support}(k,\allowbreak{} x)| = m \implies \operatorname{coe}(f,\allowbreak{} x) = x)\).
+Fix \(x\) in \(\operatorname{Cube\,Vertex}\left(k\right)\).
+Assume \(\left|\operatorname{cube\,Support}\left(k, x\right)\right| = n_{1}\).
+Distinguish whether \(\exists i\, :\, \operatorname{Fin}(k),\; x\left(i\right) \ne 0\) holds.
+Consider the following case.
+\begin{proofstep}
+Assume \(\exists i\, :\, \operatorname{Fin}(k),\; x\left(i\right) \ne 0\).
+Use the hypothesis \(\exists i\, :\, \operatorname{Fin}(k),\; x\left(i\right) \ne 0\).
+Consider the following case.
+\begin{proofstep}
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+Assume \(x\left(i\right) \ne 0\).
+Distinguish whether \(\exists j\, :\, \operatorname{Fin}(k),\; j \ne i \land x\left(j\right) \ne 0\) holds.
+Consider the following case.
+\begin{proofstep}
+Assume \(\exists j\, :\, \operatorname{Fin}(k),\; j \ne i \land x\left(j\right) \ne 0\).
+Use the hypothesis \(\exists j\, :\, \operatorname{Fin}(k),\; j \ne i \land x\left(j\right) \ne 0\).
+Consider the following case.
+\begin{proofstep}
+Fix \(j\) in \(\operatorname{Fin}(k)\).
+Assume \(j \ne i \land x\left(j\right) \ne 0\).
+Use the hypothesis \(j \ne i \land x\left(j\right) \ne 0\).
+Consider the following case.
+\begin{proofstep}
+Assume \(j \ne i\).
+Assume \(x\left(j\right) \ne 0\).
+Set \(y\) equal to \(x + \operatorname{basis\,Vec}\left(k, i\right)\).
+Set \(w\) equal to \(x + \operatorname{basis\,Vec}\left(k, j\right)\).
+Set \(z\) equal to \(w + \operatorname{basis\,Vec}\left(k, i\right)\).
+By \paperlink{theorem:12}{Lemma~\ref{theorem:12}}, we obtain \(|\operatorname{cube\,Support}(k,\allowbreak{} x + \operatorname{basis\,Vec}(k,\allowbreak{} i))| < |\operatorname{cube\,Support}(k,\allowbreak{} x)|\).
+Use the hypothesis \(\left|\operatorname{cube\,Support}\left(k, x\right)\right| = n_{1}\).
+Substituting equals, we obtain \(\left|\operatorname{cube\,Support}\left(k, y\right)\right| < n_{1}\).
+By \paperlink{theorem:12}{Lemma~\ref{theorem:12}} with \(j\) in place of its parameter \(i\), we obtain \(|\operatorname{cube\,Support}(k,\allowbreak{} x + \operatorname{basis\,Vec}(k,\allowbreak{} j))| < |\operatorname{cube\,Support}(k,\allowbreak{} x)|\).
+Use the hypothesis \(\left|\operatorname{cube\,Support}\left(k, x\right)\right| = n_{1}\).
+Substituting equals, we obtain \(\left|\operatorname{cube\,Support}\left(k, w\right)\right| < n_{1}\).
+Use the hypothesis \(x\left(i\right) \ne 0\).
+Rewriting with \paperlink{theorem:2}{Lemma~\ref{theorem:2}}, \paperlink{premise:4e652e73796d6d}{Prerequisite~P\ref{premise:4e652e73796d6d}} (using \(j \ne i\)) and \paperlink{premise:6164645f7a65726f}{Prerequisite~P\ref{premise:6164645f7a65726f}} in the preceding result gives \(w\left(i\right) \ne 0\).
+By \paperlink{theorem:12}{Lemma~\ref{theorem:12}} with \(w\) in place of its parameter \(x\), we obtain \(|\operatorname{cube\,Support}(k,\allowbreak{} w + \operatorname{basis\,Vec}(k,\allowbreak{} i))| < |\operatorname{cube\,Support}(k,\allowbreak{} w)|\).
+Use the previously proved fact \(\left|\operatorname{cube\,Support}\left(k, w\right)\right| < n_{1}\).
+By \paperlink{premise:4c542e6c742e7472616e73}{\emph{Alias}} (\paperlink{premise:4c542e6c742e7472616e73}{Prerequisite~P\ref{premise:4c542e6c742e7472616e73}}) with \(\alpha = \mathbb{N}\), we obtain \(\left|\operatorname{cube\,Support}\left(k, z\right)\right| < n_{1}\).
+By \paperlink{theorem:5}{Lemma~\ref{theorem:5}}, we obtain \(x \sim_{\operatorname{hypercube\,Graph}(k)} y \iff (\exists i_{1}\, :\, \operatorname{Fin}(k),\; y = x + \operatorname{basis\,Vec}(k,\allowbreak{} i_{1}))\).
+Choose the witness \(i\).
+By definition, we obtain \(y = y\).
+This witness proves existence. Hence \(\exists i_{1}\, :\, \operatorname{Fin}(k),\; y = x + \operatorname{basis\,Vec}\left(k, i_{1}\right)\).
+By the reverse implication, we obtain \(x \sim_{\operatorname{hypercube\,Graph}\left(k\right)} y\).
+By \paperlink{theorem:5}{Lemma~\ref{theorem:5}} with \(w\) in place of its parameter \(y\), we obtain \(x \sim_{\operatorname{hypercube\,Graph}(k)} w \iff (\exists i_{1}\, :\, \operatorname{Fin}(k),\; w = x + \operatorname{basis\,Vec}(k,\allowbreak{} i_{1}))\).
+Choose the witness \(j\).
+By definition, we obtain \(w = w\).
+This witness proves existence. Hence \(\exists i_{1}\, :\, \operatorname{Fin}(k),\; w = x + \operatorname{basis\,Vec}\left(k, i_{1}\right)\).
+By the reverse implication, we obtain \(x \sim_{\operatorname{hypercube\,Graph}\left(k\right)} w\).
+By \paperlink{premise:53696d706c6547726170682e49736f2e6d61705f61646a5f696666}{Prerequisite~P\ref{premise:53696d706c6547726170682e49736f2e6d61705f61646a5f696666}} with \(V = \operatorname{Cube\,Vertex}\left(k\right)\) and \(W = \operatorname{Cube\,Vertex}\left(k\right)\), we obtain \(\operatorname{coe}(f,\allowbreak{} y) \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{coe}(f,\allowbreak{} x) \iff y \sim_{\operatorname{hypercube\,Graph}(k)} x\).
+Use the previously proved fact \(x \sim_{\operatorname{hypercube\,Graph}\left(k\right)} y\).
+By \paperlink{premise:53696d706c6547726170682e41646a2e73796d6d}{Prerequisite~P\ref{premise:53696d706c6547726170682e41646a2e73796d6d}} with \(V = \operatorname{Cube\,Vertex}\left(k\right)\), we obtain \(y \sim_{\operatorname{hypercube\,Graph}\left(k\right)} x\).
+By the reverse implication, we obtain \(\operatorname{coe}(f,\allowbreak{} y) \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{coe}(f,\allowbreak{} x)\).
+Use the previously proved fact \(\operatorname{coe}(f,\allowbreak{} y) \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{coe}(f,\allowbreak{} x)\).
+Rewriting with \(\forall m\, :\, \mathbb{N},\; m < n_{1} \implies (\forall x\, :\, \operatorname{Cube\,Vertex}(k),\; |\operatorname{cube\,Support}(k,\allowbreak{} x)| = m \implies \operatorname{coe}(f,\allowbreak{} x) = x)\) and \(\left|\operatorname{cube\,Support}\left(k, y\right)\right| < n_{1}\) in the preceding result gives \(y \sim_{\operatorname{hypercube\,Graph}\left(k\right)} \operatorname{coe}\left(f, x\right)\).
+By \paperlink{premise:53696d706c6547726170682e49736f2e6d61705f61646a5f696666}{Prerequisite~P\ref{premise:53696d706c6547726170682e49736f2e6d61705f61646a5f696666}} with \(V = \operatorname{Cube\,Vertex}\left(k\right)\) and \(W = \operatorname{Cube\,Vertex}\left(k\right)\), we obtain \(\operatorname{coe}(f,\allowbreak{} w) \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{coe}(f,\allowbreak{} x) \iff w \sim_{\operatorname{hypercube\,Graph}(k)} x\).
+Use the previously proved fact \(x \sim_{\operatorname{hypercube\,Graph}\left(k\right)} w\).
+By \paperlink{premise:53696d706c6547726170682e41646a2e73796d6d}{Prerequisite~P\ref{premise:53696d706c6547726170682e41646a2e73796d6d}} with \(V = \operatorname{Cube\,Vertex}\left(k\right)\), we obtain \(w \sim_{\operatorname{hypercube\,Graph}\left(k\right)} x\).
+By the reverse implication, we obtain \(\operatorname{coe}(f,\allowbreak{} w) \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{coe}(f,\allowbreak{} x)\).
+Use the previously proved fact \(\operatorname{coe}(f,\allowbreak{} w) \sim_{\operatorname{hypercube\,Graph}(k)} \operatorname{coe}(f,\allowbreak{} x)\).
+Rewriting with \(\forall m\, :\, \mathbb{N},\; m < n_{1} \implies (\forall x\, :\, \operatorname{Cube\,Vertex}(k),\; |\operatorname{cube\,Support}(k,\allowbreak{} x)| = m \implies \operatorname{coe}(f,\allowbreak{} x) = x)\) and \(\left|\operatorname{cube\,Support}\left(k, w\right)\right| < n_{1}\) in the preceding result gives \(w \sim_{\operatorname{hypercube\,Graph}\left(k\right)} \operatorname{coe}\left(f, x\right)\).
+Use the hypothesis \(j \ne i\).
+By \paperlink{premise:4e652e73796d6d}{Prerequisite~P\ref{premise:4e652e73796d6d}} with \(\alpha = \operatorname{Fin}(k)\), we obtain \(i \ne j\).
+By \paperlink{theorem:13}{Lemma~\ref{theorem:13}} with \(v = \operatorname{coe}\left(f, x\right)\), we obtain \(\operatorname{coe}(f,\allowbreak{} x) = x \lor \operatorname{coe}(f,\allowbreak{} x) = x + \operatorname{basis\,Vec}(k,\allowbreak{} j) + \operatorname{basis\,Vec}(k,\allowbreak{} i)\).
+Consider the following case.
+\begin{proofstep}
+Assume \(\operatorname{coe}\left(f, x\right) = x\).
+Use the hypothesis \(\operatorname{coe}\left(f, x\right) = x\).
+\end{proofstep}
+Consider the following case.
+\begin{proofstep}
+Assume \(\operatorname{coe}(f,\allowbreak{} x) = x + \operatorname{basis\,Vec}(k,\allowbreak{} j) + \operatorname{basis\,Vec}(k,\allowbreak{} i)\).
+Use the hypothesis \(\operatorname{coe}(f,\allowbreak{} x) = x + \operatorname{basis\,Vec}(k,\allowbreak{} j) + \operatorname{basis\,Vec}(k,\allowbreak{} i)\).
+Use the previously proved fact \(\left|\operatorname{cube\,Support}\left(k, z\right)\right| < n_{1}\).
+By definition, we obtain \(|\operatorname{cube\,Support}(k,\allowbreak{} z)| = |\operatorname{cube\,Support}(k,\allowbreak{} z)|\).
+Applying the induction hypothesis, we obtain \(\operatorname{coe}\left(f, z\right) = z\).
+Reversing the equality, we obtain \(z = \operatorname{coe}\left(f, z\right)\).
+Chaining the equalities, we obtain \(\operatorname{coe}\left(f, x\right) = \operatorname{coe}\left(f, z\right)\).
+By \paperlink{premise:52656c49736f2e696e6a656374697665}{Prerequisite~P\ref{premise:52656c49736f2e696e6a656374697665}} with \(\alpha = \operatorname{Cube\,Vertex}\left(k\right)\) and \(\beta = \operatorname{Cube\,Vertex}\left(k\right)\) and \(e = f\), we obtain \(x = z\).
+Use the previously proved fact \(\left|\operatorname{cube\,Support}\left(k, z\right)\right| < n_{1}\).
+Rewriting with \(x = z\) in the preceding result gives \(\left|\operatorname{cube\,Support}\left(k, x\right)\right| < n_{1}\).
+Rewriting with \(\left|\operatorname{cube\,Support}\left(k, x\right)\right| = n_{1}\) in the preceding result gives \(n_{1} < n_{1}\).
+By \paperlink{premise:4e61742e6c745f69727265666c}{Prerequisite~P\ref{premise:4e61742e6c745f69727265666c}} with \(n_{1}\) in place of its parameter \(n\), we obtain \(\mathrm{False}\).
+The contradiction rules out this case. Hence \(\operatorname{coe}\left(f, x\right) = x\).
+\end{proofstep}
+The two alternatives exhaust the cases. Hence \(\operatorname{coe}\left(f, x\right) = x\).
+\end{proofstep}
+Using the two conjuncts, we obtain \(\operatorname{coe}\left(f, x\right) = x\).
+\end{proofstep}
+Using the existential hypothesis, we obtain \(\operatorname{coe}\left(f, x\right) = x\).
+\end{proofstep}
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(\exists j\, :\, \operatorname{Fin}(k),\; j \ne i \land x\left(j\right) \ne 0\right)\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(j\) in \(\operatorname{Fin}(k)\).
+Distinguish whether \(j = i\) holds.
+Consider the following case.
+\begin{proofstep}
+Assume \(j = i\).
+The substitution uses the following argument.
+\begin{proofstep}
+Fix \(\mathit{as}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{fin\,Range}\left(1 + 1\right) = \langle x\left(i\right)\rangle \mathbin{\Vert} \mathit{as}\).
+Use the hypothesis \(\operatorname{fin\,Range}\left(1 + 1\right) = \langle x\left(i\right)\rangle \mathbin{\Vert} \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) = x\left(i\right)\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) \ne 0\).
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) \in \operatorname{elems}\).
+Assume \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\text{the proof of }(\operatorname{Fin\mathord{:}mk}(0) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(0),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+By definition, we obtain \(\operatorname{Fin\mathord{:}mk}\left(0\right) = \operatorname{Fin\mathord{:}mk}\left(0\right)\).
+Applying the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(0\right) \ne 0\), we obtain \(\mathrm{False}\).
+The contradiction rules out this case. Hence \(\operatorname{Fin\mathord{:}mk}\left(0\right) = 1\).
+\end{proofstep}
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+Substituting equals, we obtain \(\text{the proof of }(\operatorname{Fin\mathord{:}mk}(0) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(0),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \mathit{as}) \implies \operatorname{Fin\mathord{:}mk}(0) = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(0\right) = x\left(i\right)\).
+Use the hypothesis \(x\left(i\right) \ne 0\).
+By \paperlink{premise:46696e747970652e636f6d706c657465}{Prerequisite~P\ref{premise:46696e747970652e636f6d706c657465}} with \(\alpha = \operatorname{ZMod}\left(2\right)\) and \(x\left(i\right)\) in place of its parameter \(x\), we obtain \(x\left(i\right) \in \operatorname{elems}\).
+Substituting equals, we obtain \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \mathit{as} \implies \text{the proof of }(x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle x(i)\rangle \mathbin{\Vert} \mathit{as}) \implies x(i) = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }(x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle x(i)\rangle \mathbin{\Vert} \mathit{as}) \implies x(i) = 1\).
+\end{proofstep}
+The substitution uses the following argument.
+\begin{proofstep}
+Fix \(b\) in \(\operatorname{ZMod}\left(2\right)\).
+Fix \(\mathit{as}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{Mem}\left(x\left(i\right), \mathit{as}\right)\).
+Assume \(\operatorname{fin\,Range}\left(1 + 1\right) = \langle b\rangle \mathbin{\Vert} \mathit{as}\).
+Use the hypothesis \(\operatorname{fin\,Range}\left(1 + 1\right) = \langle b\rangle \mathbin{\Vert} \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(0\right) = b\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Mem}\left(x\left(i\right), \langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle\right)\).
+Assume \(\text{the proof of }(x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Use the hypothesis \(\operatorname{Mem}\left(x\left(i\right), \langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle\right)\).
+By definition, we obtain \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle \operatorname{Fin\mathord{:}mk}(1)\rangle\).
+Use the hypothesis \(\operatorname{Mem}\left(x\left(i\right), \langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle\right)\).
+By reflexivity, we obtain \(\text{the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Consider the possible forms of \(a_{1}\).
+\emph{Head case.}
+\begin{proofstep}
+Fix \(\mathit{as}_{1}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle x(i)\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle x(i)\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(1\right) = x\left(i\right)\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(1\right) \ne 0\).
+Assume \(\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Assume \(\langle\,\rangle = \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\text{the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+By definition, we obtain \(\operatorname{Fin\mathord{:}mk}\left(1\right) = \operatorname{Fin\mathord{:}mk}\left(1\right)\).
+\end{proofstep}
+Use the hypothesis \(\langle\,\rangle = \mathit{as}_{1}\).
+Substituting equals, we obtain \(\text{the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(\operatorname{Fin\mathord{:}mk}(1),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies \operatorname{Fin\mathord{:}mk}(1) = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(1\right) = x\left(i\right)\).
+Use the hypothesis \(x\left(i\right) \ne 0\).
+Use the hypothesis \(\operatorname{Mem}\left(x\left(i\right), \langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle\right)\).
+Substituting equals, we obtain \(\langle\,\rangle = \mathit{as}_{1} \implies \text{the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle x(i)\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies x(i) = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle x(i)\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies x(i) = 1\).
+\end{proofstep}
+\emph{Tail case.}
+\begin{proofstep}
+Fix \(b_{1}\) in \(\operatorname{ZMod}\left(2\right)\).
+Fix \(\mathit{as}_{1}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{Mem}\left(x\left(i\right), \mathit{as}_{1}\right)\).
+Assume \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Fin\mathord{:}mk}\left(1\right) = b_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\langle\,\rangle = \mathit{as}_{1}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{Mem}\left(x\left(i\right), \langle\,\rangle\right)\).
+Assume \(\text{the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\).
+Use the hypothesis \(\operatorname{Mem}\left(x\left(i\right), \langle\,\rangle\right)\).
+By definition, we obtain \(\langle\,\rangle = \langle\,\rangle\).
+Use the hypothesis \(\operatorname{Mem}\left(x\left(i\right), \langle\,\rangle\right)\).
+By reflexivity, we obtain \(\text{the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle\,\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle\,\rangle)\).
+Consider the possible forms of \(a_{3}\).
+\emph{Head case.}
+\begin{proofstep}
+Fix \(\mathit{as}_{2}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\langle\,\rangle = \langle x\left(i\right)\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+Use the hypothesis \(\langle\,\rangle = \langle x\left(i\right)\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\operatorname{no\,Confusion\,Type}(\text{the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle\,\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle x(i)\rangle \mathbin{\Vert} \mathit{as}_{2}) \implies x(i) = 1,\allowbreak{} \langle\,\rangle,\allowbreak{} \langle x(i)\rangle \mathbin{\Vert} \mathit{as}_{2})\).
+\end{proofstep}
+\emph{Tail case.}
+\begin{proofstep}
+Fix \(b_{2}\) in \(\operatorname{ZMod}\left(2\right)\).
+Fix \(\mathit{as}_{2}\) in \(\operatorname{List}(\operatorname{ZMod}\left(2\right))\).
+Assume \(\operatorname{Mem}\left(x\left(i\right), \mathit{as}_{2}\right)\).
+Assume \(\langle\,\rangle = \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+Use the hypothesis \(\langle\,\rangle = \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2}\).
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\operatorname{no\,Confusion\,Type}(\text{the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle\,\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2}) \implies x(i) = 1,\allowbreak{} \langle\,\rangle,\allowbreak{} \langle b_{2}\rangle \mathbin{\Vert} \mathit{as}_{2})\).
+\end{proofstep}
+This proves \(x\left(i\right) = 1\).
+\end{proofstep}
+Use the hypothesis \(\langle\,\rangle = \mathit{as}_{1}\).
+Use the hypothesis \(\operatorname{Mem}\left(x\left(i\right), \mathit{as}_{1}\right)\).
+Substituting equals, we obtain \(\text{the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies x(i) = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(1\right) = b_{1}\).
+Substituting equals, we obtain \(\langle\,\rangle = \mathit{as}_{1} \implies \text{the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies x(i) = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(1)\rangle)\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle b_{1}\rangle \mathbin{\Vert} \mathit{as}_{1}) \implies x(i) = 1\).
+\end{proofstep}
+This proves \(x\left(i\right) = 1\).
+\end{proofstep}
+Use the hypothesis \(\langle \operatorname{Fin\mathord{:}mk}\left(1\right)\rangle = \mathit{as}\).
+Use the hypothesis \(\operatorname{Mem}\left(x\left(i\right), \mathit{as}\right)\).
+Substituting equals, we obtain \(\text{the proof of }(x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle \operatorname{Fin\mathord{:}mk}(0)\rangle \mathbin{\Vert} \mathit{as}) \implies x(i) = 1\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{Fin\mathord{:}mk}\left(0\right) = b\).
+Substituting equals, we obtain \(\langle \operatorname{Fin\mathord{:}mk}(1)\rangle = \mathit{as} \implies \text{the proof of }(x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle b\rangle \mathbin{\Vert} \mathit{as}) \implies x(i) = 1\).
+\end{proofstep}
+By \paperlink{premise:4c6973742e6e6f436f6e667573696f6e}{Prerequisite~P\ref{premise:4c6973742e6e6f436f6e667573696f6e}} with \(\alpha = \operatorname{Fin}(1 + 1)\), we obtain \(\text{the proof of }(x(i) \in \operatorname{elems})\text{ agrees under transport with the proof of }\operatorname{Mem}(x(i),\allowbreak{} \langle b\rangle \mathbin{\Vert} \mathit{as}) \implies x(i) = 1\).
+\end{proofstep}
+Rewriting with \paperlink{premise:4c6973742e4d656d2e63617365734f6e}{Prerequisite~P\ref{premise:4c6973742e4d656d2e63617365734f6e}}, \paperlink{premise:46696e747970652e636f6d706c657465}{Prerequisite~P\ref{premise:46696e747970652e636f6d706c657465}}, \paperlink{theorem:1}{Lemma~\ref{theorem:1}} and the two auxiliary results established above gives \(x\left(i\right) = \operatorname{basis\,Vec}\left(k, i, i\right)\).
+Use the hypothesis \(j = i\).
+Reversing the equality, we obtain \(i = j\).
+Substituting equals, we obtain \(x\left(j\right) = \operatorname{basis\,Vec}\left(k, i, j\right)\).
+\end{proofstep}
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(j = i\right)\).
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(x\left(j\right) = 0\right)\).
+Choose the witness \(j\).
+Use the hypothesis \(\neg \left(j = i\right)\).
+Use the hypothesis \(\neg \left(x\left(j\right) = 0\right)\).
+Combining the two conclusions, we obtain \(j \ne i \land x\left(j\right) \ne 0\).
+This witness proves existence. Hence \(\exists j_{1}\, :\, \operatorname{Fin}(k),\; j_{1} \ne i \land x\left(j_{1}\right) \ne 0\).
+Applying the hypothesis \(\neg \left(\exists j\, :\, \operatorname{Fin}(k),\; j \ne i \land x\left(j\right) \ne 0\right)\), we obtain \(\mathrm{False}\).
+\end{proofstep}
+The contrary assumption leads to a contradiction. Hence \(x\left(j\right) = 0\).
+Rewriting with \paperlink{theorem:2}{Lemma~\ref{theorem:2}} (using \(\neg \left(j = i\right)\)) and \(x\left(j\right) = 0\) gives \(x\left(j\right) = \operatorname{basis\,Vec}\left(k, i, j\right)\).
+\end{proofstep}
+The proposition or its negation holds. Hence \(x\left(j\right) = \operatorname{basis\,Vec}\left(k, i, j\right)\).
+\end{proofstep}
+By function extensionality, we obtain \(x = \operatorname{basis\,Vec}\left(k, i\right)\).
+Rewriting with \(\forall i\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} i)\) and \(x = \operatorname{basis\,Vec}\left(k, i\right)\) gives \(\operatorname{coe}\left(f, x\right) = x\).
+\end{proofstep}
+The proposition or its negation holds. Hence \(\operatorname{coe}\left(f, x\right) = x\).
+\end{proofstep}
+Using the existential hypothesis, we obtain \(\operatorname{coe}\left(f, x\right) = x\).
+\end{proofstep}
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(\exists i\, :\, \operatorname{Fin}(k),\; x\left(i\right) \ne 0\right)\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+Consider the following case.
+\begin{proofstep}
+Assume \(\neg \left(x\left(i\right) = \operatorname{of\,Nat}\left(0, i\right)\right)\).
+Choose the witness \(i\).
+Use the hypothesis \(\neg \left(x\left(i\right) = \operatorname{of\,Nat}\left(0, i\right)\right)\).
+This witness proves existence. Hence \(\exists i_{1}\, :\, \operatorname{Fin}(k),\; x\left(i_{1}\right) \ne 0\).
+Applying the hypothesis \(\neg \left(\exists i\, :\, \operatorname{Fin}(k),\; x\left(i\right) \ne 0\right)\), we obtain \(\mathrm{False}\).
+\end{proofstep}
+The contrary assumption leads to a contradiction. Hence \(x\left(i\right) = \operatorname{of\,Nat}\left(0, i\right)\).
+\end{proofstep}
+By function extensionality, we obtain \(x = 0\).
+Rewriting with \(\operatorname{coe}\left(f, 0\right) = 0\) and \(x = 0\) gives \(\operatorname{coe}\left(f, x\right) = x\).
+\end{proofstep}
+The proposition or its negation holds. Hence \(\operatorname{coe}\left(f, x\right) = x\).
+\end{proofstep}
+By \paperlink{premise:4e61742e7374726f6e675f696e64756374696f6e5f6f6e}{Prerequisite~P\ref{premise:4e61742e7374726f6e675f696e64756374696f6e5f6f6e}}, we obtain \(\forall x\, :\, \operatorname{Cube\,Vertex}(k),\; |\operatorname{cube\,Support}(k,\allowbreak{} x)| = n \implies \operatorname{coe}(f,\allowbreak{} x) = x\).
+Fix \(x\) in \(\operatorname{Cube\,Vertex}\left(k\right)\).
+By definition, we obtain \(|\operatorname{cube\,Support}(k,\allowbreak{} x)| = |\operatorname{cube\,Support}(k,\allowbreak{} x)|\).
+Applying the hypothesis \(\forall n\, :\, \mathbb{N},\; \forall x\, :\, \operatorname{Cube\,Vertex}(k),\; |\operatorname{cube\,Support}(k,\allowbreak{} x)| = n \implies \operatorname{coe}(f,\allowbreak{} x) = x\), we obtain \(\operatorname{coe}(f,\allowbreak{} x) = \operatorname{coe}(\operatorname{Simple\,Graph\mathord{:}Iso\mathord{:}refl},\allowbreak{} x)\).
+By \paperlink{premise:52656c49736f2e657874}{Prerequisite~P\ref{premise:52656c49736f2e657874}} with \(\alpha = \operatorname{Cube\,Vertex}\left(k\right)\) and \(\beta = \operatorname{Cube\,Vertex}\left(k\right)\), we obtain \(f = \operatorname{Simple\,Graph\mathord{:}Iso\mathord{:}refl}\).
+\end{proof}
+
+\begin{lemma}\label{theorem:15}
+Let \(k\) be a natural number. Then
+\begin{center}
+\(\displaystyle (p \mapsto \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1(p),\allowbreak{} \pi_2(p)))\text{ is injective}.\)
+\end{center}
+\end{lemma}
+
+\begin{proof}
+Fix \(a_{1}\) in \(\operatorname{Cube\,Vertex}\left(k\right) \times \operatorname{Perm}\left(\operatorname{Fin}(k)\right)\).
+Consider the following case.
+\begin{proofstep}
+Fix \(a\) in \(\operatorname{Cube\,Vertex}\left(k\right)\).
+Fix \(\sigma\) in \(\operatorname{Perm}\left(\operatorname{Fin}(k)\right)\).
+Fix \(a_{2}\) in \(\operatorname{Cube\,Vertex}\left(k\right) \times \operatorname{Perm}\left(\operatorname{Fin}(k)\right)\).
+Consider the following case.
+\begin{proofstep}
+Fix \(b\) in \(\operatorname{Cube\,Vertex}\left(k\right)\).
+Fix \(\tau\) in \(\operatorname{Perm}\left(\operatorname{Fin}(k)\right)\).
+Assume \(\operatorname{phi\,Aut}(k,\allowbreak{} \pi_1((a,\allowbreak{} \sigma)),\allowbreak{} \pi_2((a,\allowbreak{} \sigma))) = \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1((b,\allowbreak{} \tau)),\allowbreak{} \pi_2((b,\allowbreak{} \tau)))\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{phi\,Aut}\left(k, a, \sigma\right) = \operatorname{phi\,Aut}\left(k, b, \tau\right)\).
+Rewriting with \paperlink{theorem:7}{Lemma~\ref{theorem:7}} gives \(a = \operatorname{coe}\left(\operatorname{phi\,Aut}\left(k, a, \sigma\right), 0\right)\).
+Rewriting with \(\operatorname{phi\,Aut}\left(k, a, \sigma\right) = \operatorname{phi\,Aut}\left(k, b, \tau\right)\) gives \(\operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \sigma),\allowbreak{} 0) = \operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} b,\allowbreak{} \tau),\allowbreak{} 0)\).
+Rewriting with \paperlink{theorem:7}{Lemma~\ref{theorem:7}} gives \(\operatorname{coe}\left(\operatorname{phi\,Aut}\left(k, b, \tau\right), 0\right) = b\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{phi\,Aut}\left(k, a, \sigma\right) = \operatorname{phi\,Aut}\left(k, a, \tau\right)\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(i_{1}\) in \(\operatorname{Fin}(k)\).
+By \paperlink{premise:41646443616e63656c4d6f6e6f69642e746f497343616e63656c416464}{Prerequisite~P\ref{premise:41646443616e63656c4d6f6e6f69642e746f497343616e63656c416464}} with \(M = \operatorname{ZMod}\left(2\right)\), we obtain \(\operatorname{Is\,Cancel\,Add}\left(\operatorname{ZMod}\left(2\right)\right)\).
+By \paperlink{premise:497343616e63656c4164642e746f4973526967687443616e63656c416464}{Prerequisite~P\ref{premise:497343616e63656c4164642e746f4973526967687443616e63656c416464}} with \(G = \operatorname{ZMod}\left(2\right)\), we obtain \(\operatorname{Is\,Right\,Cancel\,Add}\left(\operatorname{ZMod}\left(2\right)\right)\).
+\end{proofstep}
+By \paperlink{premise:50692e696e73744973416464526967687443616e63656c}{Prerequisite~P\ref{premise:50692e696e73744973416464526967687443616e63656c}} with \(I = \operatorname{Fin}(k)\), we obtain \(\operatorname{Is\,Right\,Cancel\,Add}\left(\operatorname{Fin}(k) \to \operatorname{ZMod}\left(2\right)\right)\).
+Rewriting with \paperlink{theorem:8}{Lemma~\ref{theorem:8}} gives \(\operatorname{basis\,Vec}(k,\allowbreak{} (\sigma^{-1})(i)) + a = \operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \sigma),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))\).
+Rewriting with \(\operatorname{phi\,Aut}\left(k, a, \sigma\right) = \operatorname{phi\,Aut}\left(k, a, \tau\right)\) gives \(\operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \sigma),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \tau),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))\).
+Rewriting with \paperlink{theorem:8}{Lemma~\ref{theorem:8}} gives \(\operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \tau),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} (\tau^{-1})(i)) + a\).
+By \paperlink{premise:6164645f72696768745f63616e63656c}{Prerequisite~P\ref{premise:6164645f72696768745f63616e63656c}} with \(G = \operatorname{Cube\,Vertex}\left(k\right)\), we obtain \(\operatorname{basis\,Vec}(k,\allowbreak{} (\sigma^{-1})(i)) = \operatorname{basis\,Vec}(k,\allowbreak{} (\tau^{-1})(i))\).
+By \paperlink{theorem:3}{Lemma~\ref{theorem:3}}, we obtain \(\left(\sigma^{-1}\right)\left(i\right) = \left(\tau^{-1}\right)\left(i\right)\).
+\end{proofstep}
+By \paperlink{premise:45717569762e657874}{Prerequisite~P\ref{premise:45717569762e657874}} with \(\alpha = \operatorname{Fin}(k)\) and \(\beta = \operatorname{Fin}(k)\), we obtain \(\sigma^{-1} = \tau^{-1}\).
+By definition, we obtain \(\pi_1(\left(a, \sigma\right)) = \pi_1(\left(a, \sigma\right))\).
+By \paperlink{premise:45717569762e73796d6d5f62696a656374697665}{Prerequisite~P\ref{premise:45717569762e73796d6d5f62696a656374697665}} with \(\alpha = \operatorname{Fin}(k)\) and \(\beta = \operatorname{Fin}(k)\), we obtain \(\operatorname{Equiv\mathord{:}symm}\text{ is bijective}\).
+Use the previously proved fact \(\sigma^{-1} = \tau^{-1}\).
+By \paperlink{premise:46756e6374696f6e2e42696a6563746976652e696e6a656374697665}{Prerequisite~P\ref{premise:46756e6374696f6e2e42696a6563746976652e696e6a656374697665}} with \(\alpha = \operatorname{Bij}\left(\operatorname{Fin}(k), \operatorname{Fin}(k)\right)\) and \(\beta = \operatorname{Bij}\left(\operatorname{Fin}(k), \operatorname{Fin}(k)\right)\), we obtain \(\pi_2(\left(a, \sigma\right)) = \pi_2(\left(a, \tau\right))\).
+By \paperlink{premise:50726f642e657874}{Prerequisite~P\ref{premise:50726f642e657874}} with \(\alpha = \operatorname{Cube\,Vertex}\left(k\right)\) and \(\beta = \operatorname{Perm}\left(\operatorname{Fin}(k)\right)\), we obtain \(\left(a, \sigma\right) = \left(a, \tau\right)\).
+\end{proofstep}
+Use the previously proved fact \(a = b\).
+Use the hypothesis \(\operatorname{phi\,Aut}\left(k, a, \sigma\right) = \operatorname{phi\,Aut}\left(k, b, \tau\right)\).
+Substituting equals, we obtain \(\left(a, \sigma\right) = \left(b, \tau\right)\).
+\end{proofstep}
+Use the hypothesis \(\operatorname{phi\,Aut}(k,\allowbreak{} \pi_1((a,\allowbreak{} \sigma)),\allowbreak{} \pi_2((a,\allowbreak{} \sigma))) = \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1((b,\allowbreak{} \tau)),\allowbreak{} \pi_2((b,\allowbreak{} \tau)))\).
+By the preceding argument, we obtain \(\left(a, \sigma\right) = \left(b, \tau\right)\).
+\end{proofstep}
+Every ordered pair has two components. Hence \(\operatorname{phi\,Aut}(k,\allowbreak{} \pi_1((a,\allowbreak{} \sigma)),\allowbreak{} \pi_2((a,\allowbreak{} \sigma))) = \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1(a_{2}),\allowbreak{} \pi_2(a_{2})) \implies (a,\allowbreak{} \sigma) = a_{2}\).
+\end{proofstep}
+Every ordered pair has two components. Hence \(\forall a_{2}\, :\, \operatorname{Cube\,Vertex}(k) \times \operatorname{Perm}(\operatorname{Fin}(k)),\; \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1(a_{1}),\allowbreak{} \pi_2(a_{1})) = \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1(a_{2}),\allowbreak{} \pi_2(a_{2})) \implies a_{1} = a_{2}\).
+\end{proof}
+
+\begin{theorem}\label{theorem:16}
+Let \(k\) be a natural number. Let \(f\) be a graph isomorphism from \(\operatorname{hypercube\,Graph}\left(k\right)\) to \(\operatorname{hypercube\,Graph}\left(k\right)\). Then
+\begin{center}
+\(\displaystyle \exists! p\, :\, \operatorname{Cube\,Vertex}(k) \times \operatorname{Perm}(\operatorname{Fin}(k)),\; f = \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1(p),\allowbreak{} \pi_2(p)).\)
+\end{center}
+\end{theorem}
+
+\begin{proof}
+Set \(a\) equal to \(\operatorname{coe}\left(f, 0\right)\).
+Set \(t\) equal to \(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \operatorname{Equiv\mathord{:}refl}(\operatorname{Fin}(k)))\).
+Set \(g\) equal to \(\operatorname{Rel\,Iso\mathord{:}trans}\left(f, \operatorname{Rel\,Iso\mathord{:}symm}\left(t\right)\right)\).
+By \paperlink{theorem:7}{Lemma~\ref{theorem:7}} with \(\sigma = \operatorname{Equiv\mathord{:}refl}\left(\operatorname{Fin}(k)\right)\), we obtain \(\operatorname{coe}\left(t, 0\right) = a\).
+By \paperlink{premise:52656c49736f2e73796d6d5f6170706c795f6571}{Prerequisite~P\ref{premise:52656c49736f2e73796d6d5f6170706c795f6571}} with \(\alpha = \operatorname{Cube\,Vertex}\left(k\right)\) and \(\beta = \operatorname{Cube\,Vertex}\left(k\right)\) and \(e = t\), we obtain \(\operatorname{coe}(\operatorname{Rel\,Iso\mathord{:}symm}(t),\allowbreak{} \operatorname{to\,Equiv}(f)(0)) = 0 \iff \operatorname{to\,Equiv}(f)(0) = \operatorname{coe}(t,\allowbreak{} 0)\).
+Use the previously proved fact \(\operatorname{coe}\left(t, 0\right) = a\).
+Reversing the equality, we obtain \(a = \operatorname{coe}\left(t, 0\right)\).
+By the reverse implication, we obtain \(\operatorname{coe}\left(g, 0\right) = 0\).
+By \paperlink{theorem:9}{Lemma~\ref{theorem:9}} with \(g\) in place of its parameter \(f\), we obtain \(\exists \sigma\, :\, \operatorname{Perm}(\operatorname{Fin}(k)),\; \forall i\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(g,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i))\).
+Consider the following case.
+\begin{proofstep}
+Fix \(\sigma\) in \(\operatorname{Perm}\left(\operatorname{Fin}(k)\right)\).
+Assume \(\forall i\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(g,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i))\).
+Set \(p\) equal to \(\operatorname{phi\,Aut}\left(k, a, \sigma^{-1}\right)\).
+Using \paperlink{theorem:7}{Lemma~\ref{theorem:7}} with \(\sigma^{-1}\) in place of its parameter \(\sigma\) in reverse gives \(\operatorname{coe}\left(f, 0\right) = \operatorname{coe}\left(p, 0\right)\).
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+Applying the hypothesis \(\forall i\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(g,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i))\), we obtain \(\operatorname{coe}(g,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i))\).
+Applying the same function to equal arguments, we obtain \(\operatorname{coe}(t,\allowbreak{} \operatorname{coe}(g,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))) = \operatorname{coe}(t,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i)))\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{coe}(t,\allowbreak{} \operatorname{coe}(\operatorname{Rel\,Iso\mathord{:}symm}(t),\allowbreak{} \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)))) = \operatorname{coe}(t,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i)))\).
+Rewriting with \paperlink{theorem:8}{Lemma~\ref{theorem:8}} gives \(\operatorname{coe}(t,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i))) = \operatorname{coe}(\operatorname{phi\,Aut}(k,\allowbreak{} a,\allowbreak{} \sigma^{-1}),\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))\).
+Rewriting with \paperlink{premise:52656c49736f2e6170706c795f73796d6d5f6170706c79}{Prerequisite~P\ref{premise:52656c49736f2e6170706c795f73796d6d5f6170706c79}}, \(\operatorname{coe}(t,\allowbreak{} \operatorname{coe}(\operatorname{Rel\,Iso\mathord{:}symm}(t),\allowbreak{} \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)))) = \operatorname{coe}(t,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i)))\) and substitution of equals in the preceding result gives \(\operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{coe}(p,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))\).
+\end{proofstep}
+Use the previously proved fact \(\operatorname{coe}(t,\allowbreak{} \operatorname{coe}(g,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))) = \operatorname{coe}(t,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} \operatorname{coe}(\sigma,\allowbreak{} i)))\).
+By the preceding argument, we obtain \(\operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{coe}(p,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))\).
+Set \(h_{1}\) equal to \(\operatorname{Rel\,Iso\mathord{:}trans}\left(f, \operatorname{Rel\,Iso\mathord{:}symm}\left(p\right)\right)\).
+By \paperlink{premise:52656c49736f2e73796d6d5f6170706c795f6571}{Prerequisite~P\ref{premise:52656c49736f2e73796d6d5f6170706c795f6571}} with \(\alpha = \operatorname{Cube\,Vertex}\left(k\right)\) and \(\beta = \operatorname{Cube\,Vertex}\left(k\right)\) and \(e = p\), we obtain \(\operatorname{coe}(\operatorname{Rel\,Iso\mathord{:}symm}(p),\allowbreak{} \operatorname{to\,Equiv}(f)(0)) = 0 \iff \operatorname{to\,Equiv}(f)(0) = \operatorname{coe}(p,\allowbreak{} 0)\).
+Use the previously proved fact \(\operatorname{coe}\left(f, 0\right) = \operatorname{coe}\left(p, 0\right)\).
+By the reverse implication, we obtain \(\operatorname{coe}\left(h_{1}, 0\right) = 0\).
+Fix \(i\) in \(\operatorname{Fin}(k)\).
+By \paperlink{premise:52656c49736f2e73796d6d5f6170706c795f6571}{Prerequisite~P\ref{premise:52656c49736f2e73796d6d5f6170706c795f6571}} with \(\alpha = \operatorname{Cube\,Vertex}\left(k\right)\) and \(\beta = \operatorname{Cube\,Vertex}\left(k\right)\) and \(e = p\), we obtain \(\operatorname{coe}(\operatorname{Rel\,Iso\mathord{:}symm}(p),\allowbreak{} \operatorname{to\,Equiv}(f)(\operatorname{basis\,Vec}(k,\allowbreak{} i))) = \operatorname{basis\,Vec}(k,\allowbreak{} i) \iff \operatorname{to\,Equiv}(f)(\operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{coe}(p,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))\).
+Applying the hypothesis \(\forall i\, :\, \operatorname{Fin}(k),\; \operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{coe}(p,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))\), we obtain \(\operatorname{coe}(f,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{coe}(p,\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i))\).
+By the reverse implication, we obtain \(\operatorname{coe}(h_{1},\allowbreak{} \operatorname{basis\,Vec}(k,\allowbreak{} i)) = \operatorname{basis\,Vec}(k,\allowbreak{} i)\).
+By \paperlink{theorem:14}{Lemma~\ref{theorem:14}} with \(h_{1}\) in place of its parameter \(f\), we obtain \(h_{1} = \operatorname{Simple\,Graph\mathord{:}Iso\mathord{:}refl}\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(x\) in \(\operatorname{Cube\,Vertex}\left(k\right)\).
+Use the previously proved fact \(h_{1} = \operatorname{Simple\,Graph\mathord{:}Iso\mathord{:}refl}\).
+By \paperlink{premise:4446756e4c696b652e636f6e67725f66756e}{Prerequisite~P\ref{premise:4446756e4c696b652e636f6e67725f66756e}} with \(F = \operatorname{Iso}(\operatorname{hypercube\,Graph}(k),\allowbreak{} \operatorname{hypercube\,Graph}(k))\) and \(\alpha = \operatorname{Cube\,Vertex}\left(k\right)\), we obtain \(\operatorname{coe}(h_{1},\allowbreak{} x) = \operatorname{coe}(\operatorname{Simple\,Graph\mathord{:}Iso\mathord{:}refl},\allowbreak{} x)\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Assume \(\operatorname{coe}(\operatorname{Rel\,Iso\mathord{:}symm}(p),\allowbreak{} \operatorname{coe}(f,\allowbreak{} x)) = x\).
+By \paperlink{premise:52656c49736f2e73796d6d5f6170706c795f6571}{Prerequisite~P\ref{premise:52656c49736f2e73796d6d5f6170706c795f6571}} with \(\alpha = \operatorname{Cube\,Vertex}\left(k\right)\) and \(\beta = \operatorname{Cube\,Vertex}\left(k\right)\) and \(e = p\), we obtain \(\operatorname{coe}(\operatorname{Rel\,Iso\mathord{:}symm}(p),\allowbreak{} \operatorname{coe}(f,\allowbreak{} x)) = x \iff \operatorname{coe}(f,\allowbreak{} x) = \operatorname{coe}(p,\allowbreak{} x)\).
+Use the hypothesis \(\operatorname{coe}(\operatorname{Rel\,Iso\mathord{:}symm}(p),\allowbreak{} \operatorname{coe}(f,\allowbreak{} x)) = x\).
+By the forward implication, we obtain \(\operatorname{coe}\left(f, x\right) = \operatorname{coe}\left(p, x\right)\).
+\end{proofstep}
+Use the previously proved fact \(\operatorname{coe}(h_{1},\allowbreak{} x) = \operatorname{coe}(\operatorname{Simple\,Graph\mathord{:}Iso\mathord{:}refl},\allowbreak{} x)\).
+By the preceding argument, we obtain \(\operatorname{coe}\left(f, x\right) = \operatorname{coe}\left(p, x\right)\).
+\end{proofstep}
+By \paperlink{premise:52656c49736f2e657874}{Prerequisite~P\ref{premise:52656c49736f2e657874}} with \(\alpha = \operatorname{Cube\,Vertex}\left(k\right)\) and \(\beta = \operatorname{Cube\,Vertex}\left(k\right)\), we obtain \(f = p\).
+Choose the witness \(\left(a, \sigma^{-1}\right)\).
+Use the previously proved fact \(f = p\).
+For the required implication, argue as follows.
+\begin{proofstep}
+Fix \(q\) in \(\operatorname{Cube\,Vertex}\left(k\right) \times \operatorname{Perm}\left(\operatorname{Fin}(k)\right)\).
+Assume \(f = \operatorname{phi\,Aut}\left(k, \pi_1(q), \pi_2(q)\right)\).
+Use the hypothesis \(f = \operatorname{phi\,Aut}\left(k, \pi_1(q), \pi_2(q)\right)\).
+Reversing the equality, we obtain \(\operatorname{phi\,Aut}\left(k, \pi_1(q), \pi_2(q)\right) = f\).
+Use the previously proved fact \(f = p\).
+Chaining the equalities, we obtain \(\operatorname{phi\,Aut}(k,\allowbreak{} \pi_1(q),\allowbreak{} \pi_2(q)) = \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1((a,\allowbreak{} \sigma^{-1})),\allowbreak{} \pi_2((a,\allowbreak{} \sigma^{-1})))\).
+By \paperlink{theorem:15}{Lemma~\ref{theorem:15}}, we obtain \(q = \left(a, \sigma^{-1}\right)\).
+\end{proofstep}
+Combining the two conclusions, we obtain \(f = \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1((a,\allowbreak{} \sigma^{-1})),\allowbreak{} \pi_2((a,\allowbreak{} \sigma^{-1}))) \land (\forall y\, :\, \operatorname{Cube\,Vertex}(k) \times \operatorname{Perm}(\operatorname{Fin}(k)),\; f = \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1(y),\allowbreak{} \pi_2(y)) \implies y = (a,\allowbreak{} \sigma^{-1}))\).
+This witness proves existence. Hence \(\exists! p_{1}\, :\, \operatorname{Cube\,Vertex}(k) \times \operatorname{Perm}(\operatorname{Fin}(k)),\; f = \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1(p_{1}),\allowbreak{} \pi_2(p_{1}))\).
+\end{proofstep}
+Using the existential hypothesis, we obtain \(\exists! p\, :\, \operatorname{Cube\,Vertex}(k) \times \operatorname{Perm}(\operatorname{Fin}(k)),\; f = \operatorname{phi\,Aut}(k,\allowbreak{} \pi_1(p),\allowbreak{} \pi_2(p))\).
+\end{proof}
+
+\begin{theorem}\label{theorem:17}
+Let \(k\) be a natural number. Then
+\begin{center}
+\(\displaystyle |\operatorname{Iso}(\operatorname{hypercube\,Graph}(k),\allowbreak{} \operatorname{hypercube\,Graph}(k))| = k! \cdot 2^{k}.\)
+\end{center}
+\end{theorem}
+
+\begin{proof}
+The supplied bijection \(\operatorname{hypercube\,Aut\,Equiv}\left(k\right)^{-1}\) maps \(\operatorname{Iso}(\operatorname{hypercube\,Graph}(k),\allowbreak{} \operatorname{hypercube\,Graph}(k))\) onto \(\operatorname{Cube\,Vertex}\left(k\right) \times \operatorname{Perm}\left(\operatorname{Fin}(k)\right)\). By \paperlink{premise:46696e747970652e636172645f636f6e6772}{Prerequisite~P\ref{premise:46696e747970652e636172645f636f6e6772}}, their cardinalities satisfy \(|\operatorname{Iso}(\operatorname{hypercube\,Graph}(k),\allowbreak{} \operatorname{hypercube\,Graph}(k))| = |\operatorname{Cube\,Vertex}(k) \times \operatorname{Perm}(\operatorname{Fin}(k))|\).
+Rewriting with \paperlink{premise:4e61742e6d756c5f636f6d6d}{Prerequisite~P\ref{premise:4e61742e6d756c5f636f6d6d}}, \paperlink{premise:5a4d6f642e63617264}{Prerequisite~P\ref{premise:5a4d6f642e63617264}}, \paperlink{premise:46696e747970652e636172645f66696e}{Prerequisite~P\ref{premise:46696e747970652e636172645f66696e}}, \paperlink{premise:46696e747970652e636172645f7065726d}{Prerequisite~P\ref{premise:46696e747970652e636172645f7065726d}}, \paperlink{premise:46696e747970652e636172645f66756e}{Prerequisite~P\ref{premise:46696e747970652e636172645f66756e}} and \paperlink{premise:46696e747970652e636172645f70726f64}{Prerequisite~P\ref{premise:46696e747970652e636172645f70726f64}} gives \(|\operatorname{Cube\,Vertex}(k) \times \operatorname{Perm}(\operatorname{Fin}(k))| = k! \cdot 2^{k}\).
+By transitivity of the displayed relations, we obtain \(|\operatorname{Iso}(\operatorname{hypercube\,Graph}(k),\allowbreak{} \operatorname{hypercube\,Graph}(k))| = k! \cdot 2^{k}\).
+\end{proof}
+
+\end{document}

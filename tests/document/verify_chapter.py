@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 
 from tests.verify import ROOT, PENDING, build, check, run
+from tests.tex_content import read_tex
 
 
 LAYOUT = Path("chapter/pilot.json")
@@ -61,7 +62,7 @@ def verify_alternate(workspace, env, lake, compiler):
         run(workspace, env, lake, "env", "lean", "--run", "Adapter.lean", f"{stem}.json",
             "proofs.Development,proofs.Automation", selection)
         run(workspace, env, compiler, f"{stem}.json", f"{stem}.tex", "--outline", expected=exit_code)
-        text = (workspace / f"{stem}.tex").read_text(encoding="utf-8")
+        text = read_tex(workspace / f"{stem}.tex")
         check((PENDING in text) == (stem == "original"), f"Unexpected completion for {stem}")
         check(("A separately checked proof" in text) == (stem == "alternate"),
               f"Incorrect provenance for {stem}")
@@ -93,7 +94,7 @@ def experiment(workspace, env, lake, tectonic, generator, cached, verify_replace
     run(workspace, env, compiler, "pilot.json", "pilot.tex", "--chapter", LAYOUT)
     config, sections = layout_sections(workspace)
     records = json.loads((workspace / "pilot.json").read_text(encoding="utf-8"))[0]
-    text = (workspace / "pilot.tex").read_bytes().decode("ascii")
+    text = read_tex(workspace / "pilot.tex", encoding="ascii")
     count = text.count(r"\begin{theorem}")
     check(20 <= count <= 30 and count == len(selections) == len(records), "Incomplete chapter")
     check(PENDING not in text and "could not be rendered" not in text, "Incomplete explanation")

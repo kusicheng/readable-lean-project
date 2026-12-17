@@ -1,5 +1,6 @@
 #include "narration/narration.hpp"
 #include "document/proof_graph.hpp"
+#include "document/tex_source.hpp"
 
 #include <charconv>
 #include <filesystem>
@@ -27,6 +28,7 @@ constexpr char usage[] =
     "  --no-prune           Keep every exported proof, including when --focus is set.\n"
     "  --focus NAME         Keep this result and its dependencies (repeatable).\n"
     "  --controlled-english  Apply the project's proof prose dictionary.\n"
+    "  --reader             Group checked deductions and use descriptive citations in a paper.\n"
     "  --abstract-file FILE  Use a reviewed plain-English paper abstract.\n"
     "  --threshold N        Set the display threshold for a formula (default 5).\n"
     "  --proof-budget N     Set the detail budget in paper mode (default 24).\n"
@@ -108,6 +110,7 @@ int main(int argc, char* argv[]) {
         bool outline = false;
         std::optional<bool> pruning;
         bool controlledEnglish = false;
+        bool reader = false;
         for (int i = 3; i < argc; ++i) {
             const std::string option = argument(i);
             if (option == "--outline" && !outline && !chapter && !paperTitle) {
@@ -122,6 +125,11 @@ int main(int argc, char* argv[]) {
                 controlledEnglish = true;
                 continue;
             }
+            if (option == "--reader" && !reader) {
+                reader = true;
+                continue;
+            }
+            if (option == "--format-tex") continue; // Accepted for existing commands.
             if (i + 1 >= argc) throw std::runtime_error("Missing argument or conflicting option: " + option);
             const std::string value = argument(++i);
             if ((option == "--threshold" && !thresholdSpecified) ||
@@ -180,6 +188,11 @@ int main(int argc, char* argv[]) {
             } else if (!roots.empty()) kept = graph->reachable({});
         }
         if (!chapter && !outline) chapter = proof::automaticPaper(checked, paperTitle.value_or("Mathematical proofs"));
+        if (reader) {
+            if (!chapter || !chapter->paper) throw std::runtime_error("--reader requires a paper");
+            chapter->reader = true;
+            if (!proofBudget) chapter->proofBudget = 0;
+        }
         if ((abstractFile || controlledEnglish) && (!chapter || !chapter->paper))
             throw std::runtime_error("The abstract file and controlled English options require a paper");
         if (abstractFile) {
@@ -202,8 +215,11 @@ int main(int argc, char* argv[]) {
         // Binary mode keeps line endings identical on Windows and Unix.
         std::ofstream output(outputFile, std::ios::binary | std::ios::trunc);
         if (!output) throw std::runtime_error("Cannot open the LaTeX output");
-        if (chapter && chapter->paper) proof::writeWrappedPaperMath(output, document.str());
-        else output << document.str();
+        if (chapter && chapter->paper) {
+            std::ostringstream wrapped;
+            proof::writeWrappedPaperMath(wrapped, document.str());
+            proof::writeFormattedTex(output, wrapped.str());
+        } else proof::writeFormattedTex(output, document.str());
         output.close();
         if (!output) throw std::runtime_error("Cannot write the LaTeX output");
         if (graphFile) {

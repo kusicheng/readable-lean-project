@@ -7,6 +7,11 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
+if __package__:
+    from tests.tex_content import read_tex
+else:
+    from tex_content import read_tex
+
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -18,7 +23,7 @@ def verify_primes(args, work):
     subprocess.run([args.lean, "--run", args.adapter, checked, FIXTURES / "PrimedIdentifiers.lean"],
                    cwd=work, check=True)
     subprocess.run([args.compiler, checked, document], cwd=work, check=True)
-    latex = document.read_text(encoding="utf-8")
+    latex = read_tex(document)
     for notation in (r"\operatorname{foo^{\prime\prime}}", r"\operatorname{bar^{\prime\prime\prime}}",
                      r"\operatorname{foo^{\prime}}"):
         if notation not in latex:
@@ -52,7 +57,7 @@ def verify_unicode_paths(args, work):
     graph = directory / "关系.json"
     subprocess.run([args.compiler, checked, output, "--chapter", chapter,
                     "--graph", graph, "--abstract-file", abstract], cwd=work, check=True)
-    if not graph.is_file() or abstract.read_text(encoding="utf-8") not in output.read_text(encoding="utf-8"):
+    if not graph.is_file() or abstract.read_text(encoding="utf-8") not in read_tex(output):
         raise AssertionError("The graph or abstract option lost its Unicode path")
 
 
@@ -91,7 +96,7 @@ def verify_public_witness(args, work):
                       encoding="utf-8")
     for flags in ([], ["--chapter", layout]):
         subprocess.run([args.compiler, checked, output, *flags], cwd=work, check=True)
-        latex = output.read_text(encoding="utf-8").replace(r"\left(", "(").replace(r"\right)", ")")
+        latex = read_tex(output).replace(r"\left(", "(").replace(r"\right)", ")")
         definitions = latex.split(r"\begin{theorem}", 1)[0]
         equality = r"\operatorname{twice}(n) = n + n"
         if equality not in definitions or r"\operatorname{offset}(n) = n + 7" not in definitions:
@@ -120,7 +125,7 @@ def verify_definition_names(args, work):
             layout.write_text(json.dumps({**config, "symbols": symbols}), encoding="utf-8")
             flags = ["--chapter", layout]
         subprocess.run([args.compiler, checked, output, *flags], cwd=work, check=True)
-        latex = output.read_text(encoding="utf-8")
+        latex = read_tex(output)
         style = r"\operatorname" if mode == "unaliased" else r"\mathrm"
         for symbol, value in (("x", 1), ("y", 2)):
             term = f"{style}{{{symbol}}}"

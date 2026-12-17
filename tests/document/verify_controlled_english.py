@@ -7,11 +7,12 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
+from tests.tex_content import tex_content
 from tests.verify import ROOT, check
 
 
 def proof_bodies(document):
-    return re.findall(r"\\begin\{proof\}\n(.*?)\\end\{proof\}", document, re.S)
+    return re.findall(r"\\begin\{proof\}\s*(.*?)\\end\{proof\}", document, re.S)
 
 
 def verify(compiler, lean, work):
@@ -29,11 +30,11 @@ def verify(compiler, lean, work):
         check(result.returncode == expected, result.stderr)
         return output.read_bytes()
 
-    baseline = render(checked, "plain.tex").decode("utf-8")
+    baseline = tex_content(render(checked, "plain.tex").decode("utf-8"))
     flag = "--controlled-english"
     controlled = render(checked, "controlled.tex", flag)
     check(controlled == render(checked, "repeat.tex", flag), "Controlled English output changed between runs")
-    paper = controlled.decode("utf-8")
+    paper = tex_content(controlled.decode("utf-8"))
     check(author_text in paper, "The dictionary rewrote the author's abstract")
     protected = r"\\\(.*?\\\)|\\\[.*?\\\]|\\paperlink\{[^}]+\}\{[^}]+\}"
     check(re.findall(protected, paper, re.S) == re.findall(protected, baseline, re.S),
@@ -65,7 +66,8 @@ def verify(compiler, lean, work):
     damaged = work / "missing-symmetry.json"
     damaged.write_text(json.dumps(records), encoding="utf-8")
     incomplete = render(damaged, "missing-symmetry.tex", flag, expected=1)
-    check(wlog.encode() not in incomplete, "WLOG was emitted even though the symmetry proof was missing")
+    check(wlog not in tex_content(incomplete.decode("utf-8")),
+          "WLOG was emitted even though the symmetry proof was missing")
 
 
 def main():

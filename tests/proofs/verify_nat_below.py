@@ -4,6 +4,7 @@ import copy
 import json
 import subprocess
 
+from tests.tex_content import read_tex
 from tests.verify import PENDING, ROOT, check
 
 
@@ -35,7 +36,7 @@ def verify_nat_below(project, workspace, env, lake, compiler):
                                 cwd=workspace, env=env, capture_output=True, encoding="utf-8")
         check(result.returncode == (0 if completed == 2 else 1), result.stderr)
         check(f"{completed}/2 proofs complete" in result.stderr, result.stderr)
-        article = output.read_text(encoding="utf-8")
+        article = read_tex(output)
         check(article.count(PENDING) == 2 - completed, "Incorrect number of visible induction gaps")
         return article
 

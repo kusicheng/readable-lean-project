@@ -4,6 +4,7 @@ import copy
 import json
 import subprocess
 
+from tests.tex_content import read_tex
 from tests.verify import PENDING, ROOT, check, run
 
 
@@ -29,7 +30,7 @@ def verify_auxiliary_lemmas(workspace, env, lake, compiler):
     full = workspace / "auxiliary-expanded.tex"
     run(workspace, env, compiler, data, compact, "--proof-budget", "0")
     run(workspace, env, compiler, data, full, "--proof-budget", "1000000")
-    article = compact.read_text(encoding="utf-8")
+    article = read_tex(compact)
     anchor = r"\paperlineanchor{aux:1:1}\textbf{Auxiliary lemma~1.1.}"
     link = r"\paperlink{aux:1:1}{Auxiliary lemma~1.1}"
     check(article.count(anchor) == 1 and article.count(link) == 2 and
@@ -37,7 +38,7 @@ def verify_auxiliary_lemmas(workspace, env, lake, compiler):
           "A repeated helper must be proved once before its two linked uses")
     check(r"(using \(a = b\))" in article and r"(using \(c = d\))" in article and
           article.count("Applying the same function") == 7 and
-          full.read_text(encoding="utf-8").count("Applying the same function") == 14,
+          read_tex(full).count("Applying the same function") == 14,
           "Both specializations must retain the actual hypothesis and full detail must expand both")
     for failure in ("helper", "unrelated conclusion", "missing argument", "other hypothesis",
                     "other object", "other specialization"):
@@ -63,6 +64,6 @@ def verify_auxiliary_lemmas(workspace, env, lake, compiler):
         data.write_text(json.dumps(damaged), encoding="utf-8")
         attempt = subprocess.run([compiler, data, compact, "--proof-budget", "0"], env=env,
                                  cwd=workspace, capture_output=True)
-        text = compact.read_text(encoding="utf-8")
+        text = read_tex(compact)
         check(attempt.returncode == 1 and PENDING in text and link not in text,
               f"The damaged {failure} must leave an explicit gap")

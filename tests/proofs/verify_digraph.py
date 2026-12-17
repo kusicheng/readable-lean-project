@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from tests.tex_content import read_tex
 from tests.verify import PENDING, ROOT, check
 
 
@@ -52,7 +53,7 @@ def verify(compiler, checked_export, folder):
     def compile_file(path, *flags):
         result = subprocess.run([compiler, path, output, *flags], cwd=ROOT, encoding="utf-8",
                                 capture_output=True)
-        return result, output.read_text(encoding="utf-8")
+        return result, read_tex(output)
 
     result, article = compile_file(checked_export)
     check(result.returncode == 0 and f"{expected_count}/{expected_count} proofs complete" in result.stderr,

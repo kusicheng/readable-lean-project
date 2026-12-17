@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Reader PDFs now set long proof calculations on separate lines, keep displayed conclusions with their introductions, and use natural word spacing in the appendix.
+- Every generated LaTeX document is automatically indented and wrapped for editing. The abstract drafting script accepts the formatted source. Refreshed 17 editable source snapshots and the digest records for 15 full-file Mathlib examples.
+- Added the optional reader edition with descriptive proof citations, grouped checked deductions, and a linked appendix for prerequisite and rewrite details.
 - Kept the checked result of proof applications inside local functions when Lean has to unfold a defined predicate. All 111 ordered-composition proofs now render.
 - Simplified verified equality transports in the partition and Dyck-word papers. Added conventional notation for shadows and fixed duplicate subscripts on reused binder names.
 

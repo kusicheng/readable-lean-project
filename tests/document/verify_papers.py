@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 from tests.verify import ROOT, PENDING, build, check, run
+from tests.tex_content import read_tex, tex_content
 from tests.document.verify_chapter import executable
 from tests.proofs.verify_property_patterns import verify_property_patterns
 from tests.proofs.verify_record_ext import verify_record_ext
@@ -43,7 +44,7 @@ def verify_paper(workspace, env, lake, compiler, tex_command, module, stem):
           all(len(r) == 3 for r in records), f"{stem}: expected original proofs for every selection")
     run(workspace, env, compiler, json_file, tex_file, "--chapter", layout)
     source = (workspace / tex_file).read_bytes()
-    text = source.decode("utf-8")
+    text = tex_content(source.decode("utf-8"))
     count = len(records)
     roles = re.findall(r"\\begin\{(theorem|lemma|corollary)\}", text)
     check(len(roles) == count == text.count(r"\begin{proof}") and
@@ -81,7 +82,7 @@ def verify_private_witness(project, workspace, env, lake, compiler):
     subprocess.run([lake, "env", "lean", "--run", ROOT / "Adapter.lean", data,
                     ROOT / "tests/fixtures/PrivateWitness.lean"], cwd=project, env=env, check=True)
     run(workspace, env, compiler, data, result)
-    front, proof = result.read_text(encoding="utf-8").split(r"\begin{proof}", 1)
+    front, proof = read_tex(result).split(r"\begin{proof}", 1)
     check(r"\paragraph{Witness number.}" in front and " = n + 7" in front and
           r"Choose the witness \(\operatorname{witness\,Number}" in proof and PENDING not in proof,
           "A private witness used with a constant predicate must have a mathematical definition")
@@ -103,7 +104,7 @@ def verify_source_headings(workspace, env, lake, compiler):
     run(workspace, env, lake, "env", "lean", "--run", "Adapter.lean", data, ROOT / "tests/fixtures/RelationHeadings.lean")
     article = workspace / "relations.tex"
     run(workspace, env, compiler, data, article)
-    text = article.read_text(encoding="utf-8")
+    text = read_tex(article)
     headings = re.findall(r"\\begin\{(lemma|theorem|corollary)\}(?:\[\{(.*?)\}\])?\\label\{theorem:\d+\}", text)
     right = "Uniqueness of the second coordinate for a fixed first coordinate"
     left = "Uniqueness of the first coordinate for a fixed second coordinate"
@@ -122,7 +123,7 @@ def verify_conditional_equations(workspace, env, lake, compiler):
     run(workspace, env, lake, "env", "lean", "--run", "Adapter.lean", data,
         ROOT / "tests/fixtures/ConditionalEquations.lean")
     run(workspace, env, compiler, data, article)
-    definitions = article.read_text(encoding="utf-8").split(r"\section{Results}")[0]
+    definitions = read_tex(article).split(r"\section{Results}")[0]
     check(r"If \(n > 0\), then" in definitions and "Otherwise" in definitions and
           r"Given a proof \(h\) of \(n > 0\)" in definitions and r"k=h" in definitions and
           r"n + 1 + \left(n + 1\right)" in definitions and r"\begin{cases}" not in definitions,
@@ -142,15 +143,15 @@ def verify_source_and_budget(workspace, env, lake, compiler):
                                 capture_output=True, encoding="utf-8", check=True)
         check(f"({mode})" in result.stderr and "1/1 proofs complete" in result.stderr,
               "Expected an explained arithmetic certificate")
-        text = (workspace / filename).read_text(encoding="utf-8")
+        text = read_tex(workspace / filename)
         check("contradiction" in text.lower() and PENDING not in text and
               "Omega." not in text and "Denote" not in text, "Inadequate arithmetic explanation")
-        outputs.append(text)
+        outputs.append((workspace / filename).read_bytes())
     check(outputs[0] != outputs[1], "The proof budget did not affect the arithmetic explanation")
     weights = "hypothesis=0,application=0,rewrite=0,binding=0,branch=0,certificate=0"
     run(workspace, env, compiler, "source.json", "zero-weights.tex", "--paper", "Divisibility",
         "--proof-budget", "0", "--proof-weights", weights)
-    check((workspace / "zero-weights.tex").read_text(encoding="utf-8") == outputs[1],
+    check((workspace / "zero-weights.tex").read_bytes() == outputs[1],
           "A proof at its exact cost budget must stay expanded")
     run(workspace, env, compiler, "source.json", "bad-weight.tex", "--paper", "Divisibility",
         "--proof-weights", "rewrite=-1", expected=2)
@@ -158,7 +159,7 @@ def verify_source_and_budget(workspace, env, lake, compiler):
         "Init.Data.List.Lemmas", "List.length_append")
     run(workspace, env, compiler, "list.json", "lists.tex", "--paper", "Concatenation",
         "--proof-budget", "1000000")
-    text = (workspace / "lists.tex").read_text(encoding="utf-8")
+    text = read_tex(workspace / "lists.tex")
     check(r"\mathbb{N} = \operatorname{length}" not in text and PENDING not in text,
           "A partially applied equality became a false mathematical statement")
     homework = workspace / "Homework.lean"
@@ -179,7 +180,7 @@ def verify_source_and_budget(workspace, env, lake, compiler):
                     "Answers.bounds_proof", "Answers.packed"],
           "Anonymous homework proofs must survive export in their original order")
     run(workspace, env, compiler, "homework.json", "homework.tex", "--paper", "Homework")
-    homework_text = (workspace / "homework.tex").read_text(encoding="utf-8")
+    homework_text = read_tex(workspace / "homework.tex")
     check("[{Reflexivity of equality}]" in homework_text and "belongs only to the source" not in homework_text,
           "Expected just the documented theorem title in the generated paper")
     check(r"Q\left(h\right)" in homework_text and r"p \to \mathsf{Prop}" in homework_text
@@ -203,7 +204,7 @@ def verify_source_and_budget(workspace, env, lake, compiler):
     broken = subprocess.run([compiler, "missing-property.json", "missing-property.tex", "--paper", "Homework"],
                             cwd=workspace, env=env, capture_output=True, encoding="utf-8")
     check(broken.returncode == 1 and "proof cost unavailable" in broken.stderr and
-          PENDING in (workspace / "missing-property.tex").read_text(encoding="utf-8"),
+          PENDING in read_tex(workspace / "missing-property.tex"),
           "A missing proof inside a witness must be visible in the paper")
     homework.write_text("private theorem unfinished : False := by sorry\n"
                         "example : False := unfinished\n", encoding="utf-8")
@@ -220,7 +221,7 @@ def verify_repeated_addition(project, workspace, env, lake, compiler):
                        cwd=project, env=env, check=True, stdout=export)
     output = workspace / "repeated-addition.tex"
     run(workspace, env, compiler, data, output, "--paper", "Repeated addition")
-    article = output.read_text(encoding="utf-8")
+    article = read_tex(output)
     statements = [section.split(r"\begin{proof}", 1)[0]
                   for section in re.split(r"\\label\{theorem:\d+\}", article)[1:]]
     check(len(statements) == 9 and PENDING not in article, "Expected nine checked scalar-action arguments")
@@ -251,7 +252,7 @@ def verify_natural_subtraction(project, workspace, env, lake, compiler):
     args = ("--paper", "Natural subtraction", "--proof-budget")
     for budget in ("0", "1000000"):
         run(workspace, env, compiler, data, output, *args, budget)
-        article = output.read_text(encoding="utf-8")
+        article = read_tex(output)
         proofs = [s.split(r"\end{proof}", 1)[0] for s in article.split(r"\begin{proof}")[1:]]
         summaries = ["from both sides gives" in proof for proof in proofs]
         check(summaries == [budget == "0"] * 3 + [False, False],
@@ -269,7 +270,7 @@ def verify_natural_subtraction(project, workspace, env, lake, compiler):
     check(remove_order_law(damaged[0][0][2]), "Missing nested order evidence in test input")
     data.write_text(json.dumps(damaged), encoding="utf-8")
     run(workspace, env, compiler, data, output, *args, "0", expected=1)
-    first = output.read_text(encoding="utf-8").split(r"\begin{proof}", 1)[1].split(r"\end{proof}", 1)[0]
+    first = read_tex(output).split(r"\begin{proof}", 1)[1].split(r"\end{proof}", 1)[0]
     check(PENDING in first and "Subtracting " not in first, "A missing order proof must leave a gap")
 
 
@@ -287,7 +288,7 @@ def verify_grading_submissions(project, workspace, env, lake, compiler):
         run(workspace, env, compiler, data, output, "--paper", "A weighted pigeonhole problem")
         check(output.read_bytes() == (ROOT / "papers" / output.name).read_bytes(),
               "A grading submission differs from its published direct output")
-        article = output.read_text(encoding="utf-8")
+        article = read_tex(output)
         check(r"\sum_{k=1}^{" in article.split(r"\section{Results}", 1)[0],
               "The abstract prerequisite must spell out repeated addition")
         if label == "b":
@@ -306,7 +307,7 @@ def verify_reciprocals(project, workspace, env, lake, compiler):
                        cwd=project, env=env, check=True, stdout=export)
     output = workspace / "reciprocals.tex"
     run(workspace, env, compiler, data, output, "--paper", "Reciprocals", "--proof-budget", "0")
-    article = output.read_text(encoding="utf-8")
+    article = read_tex(output)
     proofs = re.findall(r"\\begin\{proof\}(.*?)\\end\{proof\}", article, flags=re.DOTALL)
     check(len(proofs) == 10 and PENDING not in article, "Expected ten checked reciprocal arguments")
     check("1/0 = 0" in article and r"\mathbb{Q}_{\ge 0}" in article,
@@ -336,7 +337,7 @@ def verify_reciprocals(project, workspace, env, lake, compiler):
     check("multiplying by the denominator" not in proofs[2],
           "Rewriting in reverse must not claim to multiply through the quotient")
     run(workspace, env, compiler, data, output, "--paper", "Reciprocals")
-    default_proof = output.read_text(encoding="utf-8").split(r"\begin{proof}", 1)[1].split(r"\end{proof}", 1)[0]
+    default_proof = read_tex(output).split(r"\begin{proof}", 1)[1].split(r"\end{proof}", 1)[0]
     check(quotient in default_proof, "The default budget must explain a short denominator-clearing proof")
 
     def remove_positivity(node):
@@ -352,7 +353,7 @@ def verify_reciprocals(project, workspace, env, lake, compiler):
     data = workspace / "missing-positivity.json"
     data.write_text(json.dumps(damaged), encoding="utf-8")
     run(workspace, env, compiler, data, output, "--paper", "Reciprocals", "--proof-budget", "0", expected=1)
-    first = output.read_text(encoding="utf-8").split(r"\label{theorem:1}", 1)[1].split(r"\end{proof}", 1)[0]
+    first = read_tex(output).split(r"\label{theorem:1}", 1)[1].split(r"\end{proof}", 1)[0]
     check(PENDING in first and quotient not in first, "A missing positivity proof must leave a visible gap")
 
 
@@ -363,7 +364,7 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
                         ROOT / "tests/fixtures/Antichains.lean"], cwd=project, env=env, check=True, stdout=export)
     example = workspace / "antichains.tex"
     run(workspace, env, compiler, antichains, example, "--paper", "Families of sets")
-    statements = example.read_text(encoding="utf-8").split(r"\begin{proof}")
+    statements = read_tex(example).split(r"\begin{proof}")
     check(r"\mathcal{A}\text{ is an antichain under inclusion}" in statements[0] and
           r"\mathcal{F}\text{ is an antichain for the relation }r" in statements[1] and
           r"\mathcal{B}\text{ is an antichain for the relation }" in statements[2] and
@@ -388,7 +389,7 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
     run(project, env, lake, "env", "lean", "--run", ROOT / "Adapter.lean", families, ROOT / "tests/fixtures/FiniteFamilies.lean")
     article = workspace / "finite-families.tex"
     run(workspace, env, compiler, families, article)
-    statements = article.read_text(encoding="utf-8").split(r"\begin{proof}")
+    statements = read_tex(article).split(r"\begin{proof}")
     check(len(statements) == 4 and "its neighbors in" in statements[0] and
           r"finite enumeration of \(N_{M}(f\left(v\right))\)" in statements[1] and
           r"finite enumeration of \(F\left(v\right)\)" in statements[2],
@@ -402,7 +403,7 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
         output = workspace / f"mathlib-arithmetic-{budget}.tex"
         run(workspace, env, compiler, data, output, "--paper", "Two arithmetic bounds",
             "--proof-budget", str(budget))
-        text = output.read_text(encoding="utf-8")
+        text = read_tex(output)
         check(PENDING not in text and text.count(r"\begin{proof}") == 2 and
               "0 < 0" in text and r"\le" in text, "Incomplete rational or integer certificate")
         stem = "arithmetic-certificates" if budget == 0 else "arithmetic-certificates-expanded"
@@ -420,7 +421,7 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
                                 encoding="utf-8", capture_output=True)
     rational = run_result.stderr.partition("Arithmetic.rounded_bound")[0]
     check("(compact)" in rational and "(expanded)" in rational and
-          "Subtracting the right side" in output.read_text(encoding="utf-8"),
+          "Subtracting the right side" in read_tex(output),
           "The arithmetic call must use its own budget inside the enclosing proof")
     with data.open("wb") as export:
         subprocess.run([lake, "env", "lean", "--run", ROOT / "Adapter.lean", "-",
@@ -428,7 +429,7 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
                        cwd=project, env=env, check=True, stdout=export)
     pointwise = workspace / "pointwise.tex"
     run(workspace, env, compiler, data, pointwise, "--paper", "Pointwise equality")
-    text = pointwise.read_text(encoding="utf-8")
+    text = read_tex(pointwise)
     check("the two sets have the same elements" in text and "the functions agree at every argument" in text,
           "Expected extensionality on the actual checked set and function obligations")
     archived_latex = json.loads((ROOT / "papers/mathlib-latex.sha256.json").read_bytes())
@@ -467,10 +468,11 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
             matches = generated == (ROOT / "papers" / output.name).read_bytes()
         check(len(records) == count and matches,
               f"{stem} differs from its published Mathlib 4.19 LaTeX")
-        article = generated.decode("utf-8")
+        article = tex_content(generated.decode("utf-8"))
         if stem == "mathlib-integer-partitions":
-            explanation = next((s for s in article.splitlines() if "rewrite their common index" in s), "")
-            check(all(word in explanation for word in ("sum", "parts", "proof irrelevance")) and PENDING not in article,
+            proof = article.split(r"\label{theorem:1}", 1)[1].split(r"\begin{proof}", 1)[1].split(r"\end{proof}", 1)[0]
+            check(all(word in proof for word in ("rewrite their common index", "sum", "parts", "proof irrelevance"))
+                  and PENDING not in article,
                   "The partition proof must explain why the sum of the parts fixes their common index")
             verify_indexed_record_controls(data, workspace, env, compiler, "Nat.Partition", 9, 13)
             verify_partition_congruence(compiler, data, workspace)
@@ -552,7 +554,7 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
             missing.write_text(json.dumps(damaged), encoding="utf-8")
             run(workspace, env, compiler, missing, workspace / "hamiltonian-missing-witness.tex",
                 "--paper", title, expected=1)
-            broken = (workspace / "hamiltonian-missing-witness.tex").read_text(encoding="utf-8")
+            broken = read_tex(workspace / "hamiltonian-missing-witness.tex")
             check(PENDING in broken.split(r"\label{theorem:13}", 1)[1].split(r"\end{proof}", 1)[0],
                   "A missing nonemptiness witness must leave a visible gap in the cycle length proof")
         if stem == "mathlib-double-counting":
@@ -587,7 +589,7 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
             damaged_file.write_text(json.dumps(damaged), encoding="utf-8")
             damaged_tex = workspace / "matching-missing-equivalence.tex"
             run(workspace, env, compiler, damaged_file, damaged_tex, "--paper", title, expected=1)
-            parity = damaged_tex.read_text(encoding="utf-8").split(r"\label{theorem:18}", 1)[1].split(r"\end{proof}", 1)[0]
+            parity = read_tex(damaged_tex).split(r"\label{theorem:18}", 1)[1].split(r"\end{proof}", 1)[0]
             check(PENDING in parity, "Removing the equivalence must prevent a complete parity argument")
         if stem == "mathlib-powerset":
             check(r"\{a\} \cup \left(t \setminus \{a\}\right)" in article,
@@ -597,7 +599,7 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
                   r"\emph{Equality 5.}" in article and r"\bigcap" in article and r"i\,Inter" not in article,
                   "Expected the checked five equalities and their cardinality corollary")
         if stem == "mathlib-hall":
-            witness = re.search(r"Fix \\\(([^\\]+)\\\) such that \\\([^\n]+ \\in t", article)
+            witness = re.search(r"Fix \\\(([^\\]+)\\\) such that \\\(\1 \\in t", article)
             check(witness and r"\setminus \{" + witness[1] + r"\}" in article[witness.end():] and
                   r"\operatorname{choose}" not in article, "The deleted representative must be introduced before use")
         if stem == "mathlib-turan":
@@ -632,7 +634,7 @@ def verify_mathlib_arithmetic(project, workspace, env, lake, compiler):
         check(out.read_bytes() == (ROOT / "papers" / out.name).read_bytes(),
               f"The two-proof {stem} paper must match direct compilation of the original declarations")
         if stem == "matching-parity":
-            check("The degree-one characterization of a matching" in out.read_text(encoding="utf-8"),
+            check("The degree-one characterization of a matching" in read_tex(out),
                   "The first lemma must identify exactly what the degree condition characterizes")
 
 

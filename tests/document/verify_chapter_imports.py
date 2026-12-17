@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from tests.tex_content import read_tex
 from tests.verify import ROOT, check
 
 
@@ -56,7 +57,7 @@ def verify_imported_chapter(compiler, lake, tmp):
     run(lake, "env", "lean", "--run", "Adapter.lean", checked, "proofs/Development.lean", *selections)
     output = tmp / "paper.tex"
     run(compiler, checked, output, "--chapter", main)
-    paper = output.read_text(encoding="utf-8")
+    paper = read_tex(output)
     headings = [r"\section{" + item + "}" for item in ("Doubling", "Even numbers", "Products")]
     positions = [paper.index(heading) for heading in headings]
     check(positions == sorted(positions), "Imported sections are out of order")
