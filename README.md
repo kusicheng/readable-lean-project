@@ -1,10 +1,12 @@
 # Lean to LaTeX
 
+[![Latest GitHub release](https://img.shields.io/github/v/release/kusicheng/readable-lean-project?logo=github&label=Release)](https://kusicheng.github.io/readable-lean-project/releases/)
+
 Lean to LaTeX compiles checked Lean proofs into deterministic English and LaTeX so a reader can follow the argument and see which results it cites.
 
 ## Quickstart
 
-Extract the [0.2.0 package for your machine](https://github.com/kusicheng/readable-lean-project/releases/tag/v0.2.0). Run this command in the extracted folder to build a PDF of three divisibility proofs.
+Extract the [latest package for your machine](https://github.com/kusicheng/readable-lean-project/releases/latest). Run this command in the extracted folder to build a PDF of three divisibility proofs.
 
 ```sh
 ./bin/lean-to-latex paper share/lean-to-latex/Development.lean
