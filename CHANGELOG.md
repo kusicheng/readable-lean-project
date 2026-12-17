@@ -34,10 +34,13 @@ The entries below come from the checked-out history. Edit release notes above th
 
 ### Tags
 
+- v0.2.0 (`1f6c81b`)
 - v0.1.0 (`b922ad1`)
 
 ### Commits
 
+- 2026-12-17 — feat: update readme and deploy website release 0.2.0 (`0e776eb`)
+- 2026-12-17 — Release Lean to LaTeX 0.2.0 with Codex and Claude Code skill 0.1.0 and VS Code support (`1f6c81b`)
 - 2026-12-17 — feat: improve readability in both latex and pdf (`1253b32`)
 - 2026-12-05 — fix: reword controlled english (`4e1617a`)
 - 2026-12-05 — feat: controlled english general update (`62e695c`)
